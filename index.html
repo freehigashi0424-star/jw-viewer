@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Jw図面">
-<meta name="theme-color" content="#1f2428">
+<meta name="theme-color" content="#f5f6fb">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -2590,6 +2590,122 @@ renderLayers(); renderMeasList();
 window.__jwv = S; window.__jwvLoad = loadBytes; window.__jwvDbg = { hitTop, cutParams, toWorld, snap, xform, mkRot, mkMir, mkMove, selAct, boxSelect };
 })();
 </script>
+<!--UIKIT v1 jw-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<style id="uikit">
+/* 右腕AI UIキット v1：白地＋青紫アクセント、丸いカード、小さな動き（参考：「アプリの小さな動き16選」） */
+:root{--uk-bg:#f5f6fb;--uk-panel:#ffffff;--uk-field:#f9faff;--uk-ink:#1e2350;--uk-muted:#6b7194;--uk-line:#e2e5f1;
+  --uk-accent:#4f5bd5;--uk-accent-2:#3a45b0;--uk-soft:#eceefd;--uk-on:#ffffff;--uk-ok:#1f9d6b;--uk-bad:#e5484d;
+  --uk-r:16px;--uk-r-sm:10px;--uk-shadow:0 1px 2px rgba(30,35,80,.05),0 6px 22px rgba(30,35,80,.07);
+  --uk-font:"M PLUS Rounded 1c","BIZ UDPGothic","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  --uk-ease:cubic-bezier(.2,.8,.2,1)}
+
+/* 01 ボタンプレス・10 リップル */
+button:not(:disabled),.btn:not(:disabled){transition:transform .14s var(--uk-ease),box-shadow .14s var(--uk-ease),background-color .15s,border-color .15s,color .15s}
+button:not(:disabled):active{transform:scale(.96)}
+.uk-rip{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:0}
+.uk-rip i{position:absolute;border-radius:50%;background:currentColor;opacity:.2;transform:scale(0);animation:uk-rip .55s ease-out forwards}
+@keyframes uk-rip{to{transform:scale(1);opacity:0}}
+/* 05 チェックアニメ */
+input[type=checkbox],input[type=radio]{accent-color:var(--uk-accent)}
+input[type=checkbox]:checked{animation:uk-pop .3s var(--uk-ease)}
+@keyframes uk-pop{0%{transform:scale(.7)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+/* 12 シェイク */
+.uk-shake{animation:uk-shake .42s cubic-bezier(.36,.07,.19,.97)!important;border-color:var(--uk-bad)!important}
+@keyframes uk-shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
+/* 09 トースト（キットの共通版） */
+.uk-toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:9999;background:var(--uk-ink);color:#fff;
+  padding:10px 18px;border-radius:14px;font:700 13px/1.5 var(--uk-font);box-shadow:0 10px 30px rgba(30,35,80,.25);max-width:calc(100% - 32px);animation:uk-toast .32s var(--uk-ease)}
+.uk-toast.out{animation:uk-toast-out .25s ease-in forwards}
+@keyframes uk-toast{from{opacity:0;transform:translate(-50%,-16px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes uk-toast-out{to{opacity:0;transform:translate(-50%,-12px)}}
+/* 08 スケルトン */
+.uk-skel{color:transparent!important;background:linear-gradient(90deg,var(--uk-soft) 25%,var(--uk-panel) 50%,var(--uk-soft) 75%)!important;background-size:200% 100%!important;animation:uk-shim 1.2s linear infinite}
+@keyframes uk-shim{from{background-position:200% 0}to{background-position:-200% 0}}
+/* 04 プログレスリング */
+.uk-ring{width:44px;height:44px;border-radius:50%;border:4px solid var(--uk-soft);border-top-color:var(--uk-accent);animation:uk-spin .8s linear infinite;display:inline-block}
+@keyframes uk-spin{to{transform:rotate(360deg)}}
+/* 11 ローディング完了 */
+.uk-done{position:fixed;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:var(--uk-accent);z-index:9998;display:grid;place-items:center;
+  box-shadow:0 12px 30px rgba(79,91,213,.4);animation:uk-done .9s var(--uk-ease) forwards;pointer-events:none}
+.uk-done svg{width:40px;height:40px}
+.uk-done path{stroke:#fff;stroke-width:3.5;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:30;stroke-dashoffset:30;animation:uk-draw .35s .12s ease-out forwards}
+@keyframes uk-draw{to{stroke-dashoffset:0}}
+@keyframes uk-done{0%{transform:scale(.5);opacity:0}25%{transform:scale(1.05);opacity:1}75%{transform:scale(1);opacity:1}100%{transform:scale(.9);opacity:0}}
+/* 07 送信アニメ（紙飛行機） */
+.uk-plane{position:fixed;z-index:9999;width:26px;height:26px;pointer-events:none;color:var(--uk-accent);animation:uk-fly .8s cubic-bezier(.5,0,.75,0) forwards}
+@keyframes uk-fly{0%{transform:translate(0,0) rotate(0) scale(1);opacity:1}100%{transform:translate(160px,-120px) rotate(-12deg) scale(.6);opacity:0}}
+/* 13 通知バッジ */
+.uk-bump{animation:uk-pop .35s var(--uk-ease)}
+/* 15 ボトムシート・ダイアログ */
+@keyframes uk-sheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes uk-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* ---- jw ---- */
+html:root:not(#uk-x){--frame:var(--uk-bg);--frame-2:var(--uk-panel);--line:var(--uk-line);--ink:var(--uk-ink);--muted:var(--uk-muted);--accent:var(--uk-accent);--accent-ink:var(--uk-on);--font:var(--uk-font);color-scheme:light}
+.hbtn.primary{background:var(--uk-accent)!important;border-color:var(--uk-accent)!important;color:var(--uk-on)!important;font-weight:700;box-shadow:0 3px 0 var(--uk-accent-2)}
+.hbtn.primary:not(:disabled):active{transform:translateY(2px)!important;box-shadow:0 1px 0 var(--uk-accent-2)}
+#toast{top:calc(14px + env(safe-area-inset-top,0px))!important;bottom:auto!important;background:var(--uk-ink)!important;color:#fff!important;border-radius:14px!important;padding:10px 18px!important;box-shadow:0 10px 30px rgba(30,35,80,.25)!important;font-family:var(--uk-font);font-weight:700;animation:uk-toast .32s var(--uk-ease)}
+.angpop{border-radius:var(--uk-r)!important;border-color:var(--uk-line)!important;box-shadow:var(--uk-shadow)}
+#mCount{background:var(--uk-accent)!important;color:#fff!important;border-radius:999px;min-width:18px;padding:0 6px;font-size:11px;font-weight:700;display:inline-grid;place-items:center;line-height:18px}
+body{background:var(--uk-bg)}header{box-shadow:0 1px 0 var(--uk-line);border-bottom:0}
+header .title b{font-weight:800}
+.hbtn{border-radius:12px;background:var(--uk-panel)}.hbtn.on{background:var(--uk-ink);color:#fff}
+nav{box-shadow:1px 0 0 var(--uk-line);border-right:0}.tool{border-radius:12px}
+.tool.on{box-shadow:0 4px 12px rgba(79,91,213,.35)}nav .tabs button{border-radius:9px;background:var(--uk-bg)}
+nav .tabs button.on{background:var(--uk-accent);color:#fff;border-color:var(--uk-accent)}
+footer{box-shadow:0 -1px 0 var(--uk-line);border-top:0}select{border-radius:10px;background:var(--uk-panel)}
+.selbar{background:rgba(30,35,80,.94);border-radius:16px}.snapbadge{background:rgba(30,35,80,.86)}
+.wstat{border-color:var(--uk-line);border-radius:12px;color:var(--uk-ink)}.zoom button{border-color:var(--uk-line);color:var(--uk-ink);border-radius:14px}
+.drawer{box-shadow:-12px 0 30px rgba(30,35,80,.08);border-left:0;transition:transform .32s var(--uk-ease)}
+.angpop{border-radius:16px;box-shadow:0 10px 30px rgba(30,35,80,.18)}.angpop:is(.open){animation:uk-in .2s var(--uk-ease)}
+.angpop button,.set .opts button,.lg{border-radius:12px}
+#modal{background:rgba(30,35,80,.35)}#modal .card{border-radius:20px;animation:uk-in .26s var(--uk-ease)}
+#loading{flex-direction:column;gap:12px;color:var(--uk-ink);background:rgba(245,246,251,.8)}
+#loading::before{content:"";width:44px;height:44px;border-radius:50%;border:4px solid var(--uk-soft);border-top-color:var(--uk-accent);animation:uk-spin .8s linear infinite}
+.flist button.f{border-radius:12px}#fsearch{border-radius:999px;padding:0 14px;background:var(--uk-panel)}
+</style>
+<script id="uikit-js">
+/* 右腕AI UIキット v1：リップル・シェイク・トースト・完了チェック・紙飛行機・バッジ。アプリの処理には触れない */
+(function(){
+  if(window.UIKit)return;
+  var K=window.UIKit={};
+  // 10 リップル：タップした所から波が広がる
+  document.addEventListener('pointerdown',function(e){
+    var b=e.target.closest&&e.target.closest('button,.btn,[role=button]');
+    if(!b||b.disabled||b.closest('[data-uk-off]'))return;
+    var cs=getComputedStyle(b);if(cs.display==='none'||cs.display==='contents')return;
+    if(cs.position==='static')b.style.position='relative';
+    var r=b.getBoundingClientRect(),s=Math.max(r.width,r.height)*2.2;
+    var w=document.createElement('span');w.className='uk-rip';w.setAttribute('aria-hidden','true');
+    var i=document.createElement('i');i.style.cssText='width:'+s+'px;height:'+s+'px;left:'+(e.clientX-r.left-s/2)+'px;top:'+(e.clientY-r.top-s/2)+'px';
+    w.appendChild(i);b.appendChild(w);setTimeout(function(){w.remove();},620);
+  },true);
+  // 12 シェイク
+  K.shake=function(el){if(!el)return;el.classList.remove('uk-shake');void el.offsetWidth;el.classList.add('uk-shake');setTimeout(function(){el.classList.remove('uk-shake');},450);};
+  document.addEventListener('invalid',function(e){K.shake(e.target);},true);
+  // 09 トースト（上から短く）
+  var tt=null;
+  K.toast=function(msg,ms){var el=document.querySelector('.uk-toast');if(el)el.remove();el=document.createElement('div');el.className='uk-toast';el.setAttribute('role','status');el.textContent=msg;document.body.appendChild(el);
+    clearTimeout(tt);tt=setTimeout(function(){el.classList.add('out');setTimeout(function(){el.remove();},260);},ms||2200);};
+  // 11 ローディング完了
+  K.done=function(){var d=document.createElement('div');d.className='uk-done';d.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';document.body.appendChild(d);setTimeout(function(){d.remove();},950);};
+  // 07 送信アニメ
+  K.fly=function(btn){var r=btn.getBoundingClientRect(),p=document.createElement('div');p.className='uk-plane';
+    p.style.left=(r.left+r.width/2-13)+'px';p.style.top=(r.top-6)+'px';
+    p.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 11.2 21 3.5l-4.6 17-5.2-5.6-4.9 3.2 1.4-5.6z" opacity=".95"/><path d="m11.2 14.9 9.8-11.4" stroke="#fff" stroke-width="1.2" fill="none"/></svg>';
+    document.body.appendChild(p);setTimeout(function(){p.remove();},820);};
+  // 13 バッジ：数字が変わったら弾ませる
+  K.badge=function(el){if(!el)return;new MutationObserver(function(){el.classList.remove('uk-bump');void el.offsetWidth;el.classList.add('uk-bump');}).observe(el,{childList:true,characterData:true,subtree:true});};
+  // 文字が変わったら呼ぶ（アプリの表示を見張るだけ）
+  K.watch=function(el,fn){if(!el)return;new MutationObserver(function(){fn(el);}).observe(el,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['style','class']});};
+})();
+
+(function(){UIKit.badge(document.getElementById('mCount'));var L=document.getElementById('loading'),was=false;
+UIKit.watch(L,function(el){var on=el.style.display==='flex';if(was&&!on)setTimeout(function(){var t=document.getElementById('toast');if(!(t&&t.style.display==='block'&&/ませんでした|できません/.test(t.textContent)))UIKit.done();},40);was=on;});})();
+</script>
+<!--/UIKIT-->
 <script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>
 </html>
