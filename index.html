@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Jw図面">
-<meta name="theme-color" content="#f5f6fb">
+<meta name="theme-color" content="#1f2428">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -2591,11 +2591,10 @@ window.__jwv = S; window.__jwvLoad = loadBytes; window.__jwvDbg = { hitTop, cutP
 })();
 </script>
 <!--UIKIT v1 jw-->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
 <style id="uikit">
-/* 右腕AI UIキット v1：白地＋青紫アクセント、丸いカード、小さな動き（参考：「アプリの小さな動き16選」） */
+/* 右腕AI UIキット v2：「アプリの小さな動き16選」の動きだけ。色・文字は各アプリの元のまま（--uk-* はアプリの色変数から取る） */
 :root{--uk-bg:#f5f6fb;--uk-panel:#ffffff;--uk-field:#f9faff;--uk-ink:#1e2350;--uk-muted:#6b7194;--uk-line:#e2e5f1;
-  --uk-accent:#4f5bd5;--uk-accent-2:#3a45b0;--uk-soft:#eceefd;--uk-on:#ffffff;--uk-ok:#1f9d6b;--uk-bad:#e5484d;
+  --uk-accent:#4f5bd5;--uk-accent-2:color-mix(in srgb,var(--uk-accent) 72%,#000);--uk-soft:color-mix(in srgb,var(--uk-accent) 14%,transparent);--uk-on:#ffffff;--uk-ok:#1f9d6b;--uk-bad:#e5484d;
   --uk-r:16px;--uk-r-sm:10px;--uk-shadow:0 1px 2px rgba(30,35,80,.05),0 6px 22px rgba(30,35,80,.07);
   --uk-font:"M PLUS Rounded 1c","BIZ UDPGothic","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;
   --uk-ease:cubic-bezier(.2,.8,.2,1)}
@@ -2615,7 +2614,7 @@ input[type=checkbox]:checked{animation:uk-pop .3s var(--uk-ease)}
 @keyframes uk-shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
 /* 09 トースト（キットの共通版） */
 .uk-toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:9999;background:var(--uk-ink);color:#fff;
-  padding:10px 18px;border-radius:14px;font:700 13px/1.5 var(--uk-font);box-shadow:0 10px 30px rgba(30,35,80,.25);max-width:calc(100% - 32px);animation:uk-toast .32s var(--uk-ease)}
+  padding:10px 18px;border-radius:14px;font-weight:700;font-size:13px;line-height:1.5;box-shadow:0 10px 30px rgba(0,0,0,.2);max-width:calc(100% - 32px);animation:uk-toast .32s var(--uk-ease)}
 .uk-toast.out{animation:uk-toast-out .25s ease-in forwards}
 @keyframes uk-toast{from{opacity:0;transform:translate(-50%,-16px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes uk-toast-out{to{opacity:0;transform:translate(-50%,-12px)}}
@@ -2627,7 +2626,7 @@ input[type=checkbox]:checked{animation:uk-pop .3s var(--uk-ease)}
 @keyframes uk-spin{to{transform:rotate(360deg)}}
 /* 11 ローディング完了 */
 .uk-done{position:fixed;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:var(--uk-accent);z-index:9998;display:grid;place-items:center;
-  box-shadow:0 12px 30px rgba(79,91,213,.4);animation:uk-done .9s var(--uk-ease) forwards;pointer-events:none}
+  box-shadow:0 12px 30px color-mix(in srgb,var(--uk-accent) 40%,transparent);animation:uk-done .9s var(--uk-ease) forwards;pointer-events:none}
 .uk-done svg{width:40px;height:40px}
 .uk-done path{stroke:#fff;stroke-width:3.5;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:30;stroke-dashoffset:30;animation:uk-draw .35s .12s ease-out forwards}
 @keyframes uk-draw{to{stroke-dashoffset:0}}
@@ -2643,28 +2642,11 @@ input[type=checkbox]:checked{animation:uk-pop .3s var(--uk-ease)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 /* ---- jw ---- */
-html:root:not(#uk-x){--frame:var(--uk-bg);--frame-2:var(--uk-panel);--line:var(--uk-line);--ink:var(--uk-ink);--muted:var(--uk-muted);--accent:var(--uk-accent);--accent-ink:var(--uk-on);--font:var(--uk-font);color-scheme:light}
-.hbtn.primary{background:var(--uk-accent)!important;border-color:var(--uk-accent)!important;color:var(--uk-on)!important;font-weight:700;box-shadow:0 3px 0 var(--uk-accent-2)}
-.hbtn.primary:not(:disabled):active{transform:translateY(2px)!important;box-shadow:0 1px 0 var(--uk-accent-2)}
-#toast{top:calc(14px + env(safe-area-inset-top,0px))!important;bottom:auto!important;background:var(--uk-ink)!important;color:#fff!important;border-radius:14px!important;padding:10px 18px!important;box-shadow:0 10px 30px rgba(30,35,80,.25)!important;font-family:var(--uk-font);font-weight:700;animation:uk-toast .32s var(--uk-ease)}
-.angpop{border-radius:var(--uk-r)!important;border-color:var(--uk-line)!important;box-shadow:var(--uk-shadow)}
-#mCount{background:var(--uk-accent)!important;color:#fff!important;border-radius:999px;min-width:18px;padding:0 6px;font-size:11px;font-weight:700;display:inline-grid;place-items:center;line-height:18px}
-body{background:var(--uk-bg)}header{box-shadow:0 1px 0 var(--uk-line);border-bottom:0}
-header .title b{font-weight:800}
-.hbtn{border-radius:12px;background:var(--uk-panel)}.hbtn.on{background:var(--uk-ink);color:#fff}
-nav{box-shadow:1px 0 0 var(--uk-line);border-right:0}.tool{border-radius:12px}
-.tool.on{box-shadow:0 4px 12px rgba(79,91,213,.35)}nav .tabs button{border-radius:9px;background:var(--uk-bg)}
-nav .tabs button.on{background:var(--uk-accent);color:#fff;border-color:var(--uk-accent)}
-footer{box-shadow:0 -1px 0 var(--uk-line);border-top:0}select{border-radius:10px;background:var(--uk-panel)}
-.selbar{background:rgba(30,35,80,.94);border-radius:16px}.snapbadge{background:rgba(30,35,80,.86)}
-.wstat{border-color:var(--uk-line);border-radius:12px;color:var(--uk-ink)}.zoom button{border-color:var(--uk-line);color:var(--uk-ink);border-radius:14px}
-.drawer{box-shadow:-12px 0 30px rgba(30,35,80,.08);border-left:0;transition:transform .32s var(--uk-ease)}
-.angpop{border-radius:16px;box-shadow:0 10px 30px rgba(30,35,80,.18)}.angpop:is(.open){animation:uk-in .2s var(--uk-ease)}
-.angpop button,.set .opts button,.lg{border-radius:12px}
-#modal{background:rgba(30,35,80,.35)}#modal .card{border-radius:20px;animation:uk-in .26s var(--uk-ease)}
-#loading{flex-direction:column;gap:12px;color:var(--uk-ink);background:rgba(245,246,251,.8)}
-#loading::before{content:"";width:44px;height:44px;border-radius:50%;border:4px solid var(--uk-soft);border-top-color:var(--uk-accent);animation:uk-spin .8s linear infinite}
-.flist button.f{border-radius:12px}#fsearch{border-radius:999px;padding:0 14px;background:var(--uk-panel)}
+html:root:not(#uk-x){--uk-bg:var(--frame);--uk-panel:var(--frame-2);--uk-line:var(--line);--uk-ink:var(--ink);--uk-muted:var(--muted);--uk-accent:var(--accent);--uk-on:var(--accent-ink)}
+.hbtn.primary:not(:disabled):active{transform:translateY(2px) scale(.98)!important}
+#toast{top:calc(14px + env(safe-area-inset-top,0px))!important;bottom:auto!important;animation:uk-toast .32s var(--uk-ease)}
+.drawer{transition:transform .32s var(--uk-ease)}.angpop.open{animation:uk-in .2s var(--uk-ease)}#modal .card{animation:uk-in .26s var(--uk-ease)}
+#loading{flex-direction:column;gap:12px}#loading::before{content:"";width:44px;height:44px;border-radius:50%;border:4px solid var(--uk-line);border-top-color:var(--uk-accent);animation:uk-spin .8s linear infinite}
 </style>
 <script id="uikit-js">
 /* 右腕AI UIキット v1：リップル・シェイク・トースト・完了チェック・紙飛行機・バッジ。アプリの処理には触れない */
