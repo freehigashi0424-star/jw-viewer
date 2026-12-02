@@ -24,6 +24,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
+#page.turning{box-shadow:0 10px 40px rgba(30,35,80,.22)}
 #view.uk-swap.sw-l>*{animation:sw-l .28s cubic-bezier(.2,.8,.2,1)!important}#view.uk-swap.sw-r>*{animation:sw-r .28s cubic-bezier(.2,.8,.2,1)!important}
 @keyframes sw-l{from{opacity:.2;transform:translateX(60px)}}@keyframes sw-r{from{opacity:.2;transform:translateX(-60px)}}
 /* ペンで文字選択・虫眼鏡・長押しメニューが出ないように（入力欄だけ選べる） */
@@ -508,13 +509,18 @@ stage.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||!touches.ha
   if(pinch&&touches.size>=2){const [a,b]=[...touches.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
     const z=Math.min(4,Math.max(1,pinch.z*d/pinch.d));const px=(pinch.m[0]-pinch.tx)/(scale*pinch.z),py=(pinch.m[1]-pinch.ty)/(scale*pinch.z);
     Z.z=z;Z.tx=m[0]-px*scale*z;Z.ty=m[1]-py*scale*z;applyZ();e.preventDefault()}
-  else if(pan&&e.pointerId===pan.id){Z.tx=pan.tx+e.clientX-pan.x;Z.ty=pan.ty+e.clientY-pan.y;applyZ();e.preventDefault()}},true);
+  else if(pan&&e.pointerId===pan.id){Z.tx=pan.tx+e.clientX-pan.x;Z.ty=pan.ty+e.clientY-pan.y;applyZ();e.preventDefault()}
+  else if(swipe&&e.pointerId===swipe.id&&touches.size===1){const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;
+    if(!swipe.on&&Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.3)swipe.on=true;
+    if(swipe.on){swipe.max=Math.max(swipe.max||0,Math.abs(dx));swSet(dx,0);e.preventDefault()}}},true);
 /* 指1本で横にさっと払う：右へ＝前の日（週・月）、左へ＝次の日 */
 let swipe=null,swipeDir=0;
 function tEnd(e){if(e.pointerType!=='touch')return;
-  if(swipe&&e.pointerId===swipe.id){const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y,dt=Date.now()-swipe.t;swipe=null;
-    if(e.type==='pointerup'&&touches.size===1&&!pinch&&dt<700&&Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6){swipeDir=dx>0?-1:1;step(swipeDir)}}
-  if(touches.size>1)swipe=null;
+  if(swipe&&e.pointerId===swipe.id){const sw=swipe,dx=e.clientX-sw.x,dy=e.clientY-sw.y,dt=Date.now()-sw.t;swipe=null;
+    const back=Math.abs(dx)<(sw.max||0)*.6,fast=dt<350&&Math.abs(dx)>45,far=Math.abs(dx)>Math.min(220,innerWidth*.18);
+    if(e.type==='pointerup'&&touches.size===1&&!pinch&&!back&&(fast||far)&&Math.abs(dx)>Math.abs(dy)*1.3)swGo(dx>0?-1:1,dx);
+    else if(sw.on)swSet(0,220)}
+  if(touches.size>1&&swipe){if(swipe.on)swSet(0,180);swipe=null}
   touches.delete(e.pointerId);
   if(pinch&&touches.size<2)pinch=null;
   if(pan&&e.pointerId===pan.id)pan=null}
@@ -532,6 +538,14 @@ function undo(redo){const k=keyOf();const h=hist[k];if(!h)return;const a=redo?h.
 
 /* ---------- pointer ---------- */
 const page=$('page');
+/* 払ったときのページ送り：紙と手書きが指についてきて、離すと次のページがすべり込む */
+let swAnim=false;
+function swSet(x,ms){const W=innerWidth;[page,$('ink')].forEach(el=>{el.style.transition=ms?'translate '+ms+'ms cubic-bezier(.22,.8,.25,1),opacity '+ms+'ms ease':'none';
+  el.style.translate=x?Math.round(x)+'px 0':'';el.style.opacity=x?String(Math.max(.25,1-Math.abs(x)/W*.75)):''});page.classList.toggle('turning',!!x)}
+function swGo(dir,dx){if(swAnim)return;swAnim=true;const W=innerWidth;
+  swSet(-dir*W,200);
+  setTimeout(()=>{swSet(dir*W*.55,0);swipeDir=0;step(dir);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{swSet(0,300);setTimeout(()=>{swAnim=false},320)}))},200)}
 function pt(e){const r=page.getBoundingClientRect(),k=scale*Z.z;return[(e.clientX-r.left)/k,(e.clientY-r.top)/k]}
 let drag=null,sel=null;
 /* iPadのペンは触れた瞬間に文字選択の動きが始まるので、紙の上ではそれを止める（ボタン・入力欄は除く） */
