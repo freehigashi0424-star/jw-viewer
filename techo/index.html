@@ -24,6 +24,9 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
+/* ペンで文字選択・虫眼鏡・長押しメニューが出ないように（入力欄だけ選べる） */
+html,body,#stage,#ink,#pal{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea{-webkit-user-select:text;user-select:text}
 body{background:#fff;color:var(--ink);font:14px/1.5 var(--font);overflow:hidden;overscroll-behavior:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 #ph{position:absolute;left:0;right:0;top:0;height:52px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:2px solid #c9cdf6}
@@ -522,6 +525,11 @@ function undo(redo){const k=keyOf();const h=hist[k];if(!h)return;const a=redo?h.
 const page=$('page');
 function pt(e){const r=page.getBoundingClientRect(),k=scale*Z.z;return[(e.clientX-r.left)/k,(e.clientY-r.top)/k]}
 let drag=null,sel=null;
+/* iPadのペンは触れた瞬間に文字選択の動きが始まるので、紙の上ではそれを止める（ボタン・入力欄は除く） */
+const noSel=e=>{const t=e.touches&&e.touches[0];if(t&&t.touchType==='stylus'&&!e.target.closest('button,a,input,textarea,label,select'))e.preventDefault()};
+page.addEventListener('touchstart',noSel,{passive:false});page.addEventListener('touchmove',noSel,{passive:false});
+document.addEventListener('selectstart',e=>{if(!(e.target.closest&&e.target.closest('input,textarea')))e.preventDefault()});
+document.addEventListener('selectionchange',()=>{const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName))return;const sl=getSelection();if(sl&&sl.rangeCount&&!sl.isCollapsed)sl.removeAllRanges()});
 page.addEventListener('pointerdown',e=>{
   const tl=e.target.closest('#tlist');
   if(tl&&e.pointerType!=='touch'){tl._sy={y:e.clientY,top:tl.scrollTop,id:e.pointerId,moved:false};return}
