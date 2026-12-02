@@ -24,6 +24,8 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
+#view.uk-swap.sw-l>*{animation:sw-l .28s cubic-bezier(.2,.8,.2,1)!important}#view.uk-swap.sw-r>*{animation:sw-r .28s cubic-bezier(.2,.8,.2,1)!important}
+@keyframes sw-l{from{opacity:.2;transform:translateX(60px)}}@keyframes sw-r{from{opacity:.2;transform:translateX(-60px)}}
 /* ペンで文字選択・虫眼鏡・長押しメニューが出ないように（入力欄だけ選べる） */
 html,body,#stage,#ink,#pal{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input,textarea{-webkit-user-select:text;user-select:text}
@@ -435,7 +437,7 @@ function projView(){
     '<div class="pjp">'+(cur?'<header><b>'+esc(cur.name)+'</b><button id="pjEdit">名前を変える・削除</button></header><div class="lined"></div>':'<div class="empty"><b>現場ごとのページを作れます</b>「＋ プロジェクト」で名前を付けると、ここが手書きのページになります。</div>')+'</div></div>';
 }
 function render(){
-  const vw=$('view');if(swapNext){swapNext=false;vw.classList.remove('uk-swap');void vw.offsetWidth;vw.classList.add('uk-swap');setTimeout(()=>vw.classList.remove('uk-swap'),400)}
+  const vw=$('view');if(swapNext){swapNext=false;vw.classList.remove('uk-swap','sw-l','sw-r');void vw.offsetWidth;vw.classList.add('uk-swap');if(swipeDir)vw.classList.add(swipeDir>0?'sw-l':'sw-r');swipeDir=0;setTimeout(()=>vw.classList.remove('uk-swap','sw-l','sw-r'),400)}
   const v=S.view,_tl=$('tlist'),_ts=_tl?_tl.scrollTop:0;$('view').innerHTML=v==='day'?dayView():v==='week'?weekView():v==='month'?monthView():projView();
   const d=S.date;
   $('dt').textContent=v==='day'?(d.getMonth()+1)+'月'+d.getDate()+'日（'+WD[d.getDay()]+'）':v==='week'?(()=>{const a=weekStart(d),b=addD(a,6);return (a.getMonth()+1)+'/'+a.getDate()+' 〜 '+(b.getMonth()+1)+'/'+b.getDate()})():v==='month'?d.getFullYear()+'年'+(d.getMonth()+1)+'月':'プロジェクト';
@@ -498,7 +500,8 @@ function schedPaint(){if(!rafId)rafId=requestAnimationFrame(paint)}
 const touches=new Map();let pinch=null,pan=null,zEnd=0;
 const stage=$('stage');
 stage.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;if(drag&&!drag.touch)return;touches.set(e.pointerId,[e.clientX,e.clientY]);
-  if(touches.size===2){if(drag&&drag.id!=null&&drag.touch){cancelDraw()}pan=null;const [a,b]=[...touches.values()];
+  if(touches.size===1&&Z.z<=1.01&&!S.finger&&/day|week|month/.test(S.view)&&!e.target.closest('#tlist,button,a,input,label,#pal,#more,#cpop,#qm,.sheetbg'))swipe={id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now()};else swipe=null;
+  if(touches.size===2){swipe=null;if(drag&&drag.id!=null&&drag.touch){cancelDraw()}pan=null;const [a,b]=[...touches.values()];
     pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,m:[(a[0]+b[0])/2,(a[1]+b[1])/2],z:Z.z,tx:Z.tx,ty:Z.ty}}
   else if(touches.size===1&&Z.z>1.01&&!S.finger&&!e.target.closest('#tlist,button,a,input')){pan={id:e.pointerId,x:e.clientX,y:e.clientY,tx:Z.tx,ty:Z.ty}}},true);
 stage.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||!touches.has(e.pointerId))return;touches.set(e.pointerId,[e.clientX,e.clientY]);
@@ -506,7 +509,13 @@ stage.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||!touches.ha
     const z=Math.min(4,Math.max(1,pinch.z*d/pinch.d));const px=(pinch.m[0]-pinch.tx)/(scale*pinch.z),py=(pinch.m[1]-pinch.ty)/(scale*pinch.z);
     Z.z=z;Z.tx=m[0]-px*scale*z;Z.ty=m[1]-py*scale*z;applyZ();e.preventDefault()}
   else if(pan&&e.pointerId===pan.id){Z.tx=pan.tx+e.clientX-pan.x;Z.ty=pan.ty+e.clientY-pan.y;applyZ();e.preventDefault()}},true);
-function tEnd(e){if(e.pointerType!=='touch')return;touches.delete(e.pointerId);
+/* 指1本で横にさっと払う：右へ＝前の日（週・月）、左へ＝次の日 */
+let swipe=null,swipeDir=0;
+function tEnd(e){if(e.pointerType!=='touch')return;
+  if(swipe&&e.pointerId===swipe.id){const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y,dt=Date.now()-swipe.t;swipe=null;
+    if(e.type==='pointerup'&&touches.size===1&&!pinch&&dt<700&&Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6){swipeDir=dx>0?-1:1;step(swipeDir)}}
+  if(touches.size>1)swipe=null;
+  touches.delete(e.pointerId);
   if(pinch&&touches.size<2)pinch=null;
   if(pan&&e.pointerId===pan.id)pan=null}
 stage.addEventListener('pointerup',tEnd,true);stage.addEventListener('pointercancel',tEnd,true);
