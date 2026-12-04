@@ -6,3 +6,7 @@ Safari でこのページを開き、共有ボタン →「ホーム画面に追
 - 図面は iPad の「ファイル」から開きます（.jww と、.jww を入れた .zip）。
 - 保存すると .jww をそのまま「ファイル」に保存します。
 - 図面のデータはどこにも送りません。すべて iPad の中で処理します。
+
+## 工程表メーカー（koutei/）
+
+月間工程表メーカーのホーム画面アプリ版です。https://freehigashi0424-star.github.io/jw-viewer/koutei/ を Safari で開き、「ホーム画面に追加」で使えます。工程表は端末の中に保存し、つながっているときに Google の中継（Apps Script）を通して Google ドライブと同期します。
