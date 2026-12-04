@@ -85,7 +85,7 @@ body.viewonly #chart{cursor:default}
 .dlg .tabs button{border:0;background:transparent;padding:8px 12px;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);font-weight:700}
 .dlg .tabs button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
 .dlg .pane{display:grid;gap:10px}
-.sheetwrap{min-width:0;overflow:auto;padding:16px;position:relative}
+.sheetwrap{min-width:0;overflow:auto;padding:16px;position:relative;touch-action:pan-x pan-y}
 .paper{background:var(--paper);box-shadow:0 1px 3px rgba(0,0,0,.12),0 6px 20px rgba(0,0,0,.06);display:inline-block;line-height:0}
 #chart{display:block;user-select:none;-webkit-user-select:none;touch-action:pan-x pan-y}
 .side{background:var(--panel);border-left:1px solid var(--line);padding:14px 16px 40px;overflow:auto;display:flex;flex-direction:column;gap:14px}
@@ -743,6 +743,7 @@ function dayAtIdx(i){return addD(G.start,i);}
 
 chart.addEventListener('pointerdown',e=>{
   if(e.button!==0)return;
+  if(e.pointerType==='touch'&&!e.isPrimary)return;   // 2本目の指はつまむ操作に使う
   closeEditor(true);
   const p=pt(e), t=e.target;
   const barEl=t.closest('[data-bar]'), evEl=t.closest('[data-ev]'), rowEl=t.closest('[data-row]'), dayEl=t.closest('[data-day]');
@@ -1246,13 +1247,16 @@ document.getElementById('holSel').addEventListener('change',e=>{edit(()=>{S.hol=
 const ZOOMS=[0.5,0.6,0.75,0.9,1,1.25,1.5,1.75,2,2.5,3];
 let curZ=1;
 /* 倍率を変える。ax,ay（画面上の位置）を中心に拡大縮小し、見ている場所がずれないようにする */
+/* つまんで決めた倍率（50%・75%などの選択肢にない値）も表示倍率の欄に出す */
+function zoomOpt(v){const zs=document.getElementById('zoomSel'),k=String(v);if([...zs.options].some(o=>o.value===k&&!o.dataset.custom))return;
+  let o=zs.querySelector('option[data-custom]');if(!o){o=document.createElement('option');o.dataset.custom='1';zs.append(o);}o.value=k;o.textContent=Math.round(v*100)+'%';}
 function setZoom(v,ax,ay){
   const r=wrap.getBoundingClientRect();
   if(ax==null){ax=r.left+wrap.clientWidth/2;ay=r.top+wrap.clientHeight/2;}
   const c=chart.getBoundingClientRect(),old=curZ;
   const px=(ax-c.left)/old, py=(ay-c.top)/old;
   zoom=String(v);try{localStorage.setItem('koutei.zoom',zoom);}catch(_){}
-  document.getElementById('zoomSel').value=zoom;paint();
+  zoomOpt(v);document.getElementById('zoomSel').value=zoom;paint();
   const c2=chart.getBoundingClientRect();
   wrap.scrollLeft+=(c2.left+px*curZ)-ax; wrap.scrollTop+=(c2.top+py*curZ)-ay;
 }
@@ -1750,7 +1754,7 @@ coList.addEventListener('click',e=>{
 
 /* ========== 起動 ========== */
 async function boot(){
-  try{const z=localStorage.getItem('koutei.zoom');if(z&&(z==='fit'||ZOOMS.includes(+z))){zoom=z;document.getElementById('zoomSel').value=z;}}catch(_){}
+  /* 開いたときは毎回「幅に合わせる」（画面いっぱい）で始める */
   syncBar();paint();panel();updUndo();
   const standalone=!window.claude||typeof window.claude.use!=='function';
   document.getElementById('printItem').hidden=!standalone;
@@ -1967,6 +1971,44 @@ aiPane.querySelector('.quick').addEventListener('click',e=>{
 });
 boot();
 
+/* 2本指でつまんで拡大・縮小（ピンチ）。指を動かしている間は見た目だけ拡大し、離したときに倍率を決める */
+(function(){
+  let pin=null;
+  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  const mid=t=>({x:(t[0].clientX+t[1].clientX)/2,y:(t[0].clientY+t[1].clientY)/2});
+  const start=e=>{
+    if(e.touches.length!==2)return;
+    if(drag){if(drag.before&&drag.moved)S=JSON.parse(drag.before);drag=null;paint();}
+    const m=mid(e.touches),c=chart.getBoundingClientRect();
+    pin={d0:dist(e.touches),z0:curZ,m0:m,m:m,s:1,ox:m.x-c.left,oy:m.y-c.top};
+    chart.style.transformOrigin=pin.ox+'px '+pin.oy+'px';chart.style.willChange='transform';
+    e.preventDefault();
+  };
+  const move=e=>{
+    if(!pin||e.touches.length<2)return;e.preventDefault();
+    pin.m=mid(e.touches);
+    pin.s=Math.max(0.4/pin.z0,Math.min(3/pin.z0,dist(e.touches)/pin.d0));
+    chart.style.transform=`translate(${pin.m.x-pin.m0.x}px,${pin.m.y-pin.m0.y}px) scale(${pin.s})`;
+  };
+  const end=e=>{
+    if(!pin||e.touches.length>=2)return;
+    const p=pin;pin=null;chart.style.transform='';chart.style.transformOrigin='';chart.style.willChange='';
+    const z=Math.round(p.z0*p.s*100)/100;
+    if(Math.abs(z-p.z0)>=0.01)setZoom(z,p.m0.x,p.m0.y);
+    // つまんだ所が指の下に来るようにずらす（横は工程表の枠、縦は画面全体で動かす）
+    const c=chart.getBoundingClientRect(),tx=c.left+p.ox/p.z0*curZ,ty=c.top+p.oy/p.z0*curZ;
+    wrap.scrollLeft+=tx-p.m.x;const st=wrap.scrollTop;wrap.scrollTop+=ty-p.m.y;
+    const rest=(ty-p.m.y)-(wrap.scrollTop-st);if(Math.abs(rest)>1)window.scrollBy(0,rest);
+  };
+  // 押した所の棒線などは描き直しで画面から外れることがあり、その指の動きは上に伝わらない。押した部品にも直接つなぐ
+  const H=e=>{if(e._pin)return;e._pin=1;if(e.type==='touchstart')start(e);else if(e.type==='touchmove')move(e);else end(e);};
+  const TYPES=['touchstart','touchmove','touchend','touchcancel'];
+  TYPES.forEach(t=>wrap.addEventListener(t,H,{passive:false}));
+  addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!wrap.contains(e.target)||e.target===wrap)return;
+    const el=e.target;if(el._pinH)return;el._pinH=1;TYPES.forEach(t=>el.addEventListener(t,H,{passive:false}));},true);
+  // iPad の Safari が画面全体を拡大しないようにする
+  ['gesturestart','gesturechange'].forEach(t=>wrap.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+})();
 /* 右（下）の欄の「始点の形・終点の形・色」を、押すと開くボタンにまとめる */
 (function(){
   let openPop=null;
