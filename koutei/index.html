@@ -74,7 +74,8 @@ input[type=month],input[type=date],input[type=number],input[type=text],select,te
 .menu-list small{color:var(--muted);display:block;font-size:11px}
 .main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0;min-height:0}
 /* 表示モード：右の欄と編集用のボタンを隠して、工程表だけを大きく見る */
-body.viewonly .main{grid-template-columns:minmax(0,1fr)}
+body.viewonly .main,body.noside .main{grid-template-columns:minmax(0,1fr)}
+body.noside .side{display:none!important}
 body.viewonly .side,body.viewonly .edonly{display:none!important}
 body.viewonly #chart{cursor:default}
 .mode{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
@@ -88,6 +89,34 @@ body.viewonly #chart{cursor:default}
 .paper{background:var(--paper);box-shadow:0 1px 3px rgba(0,0,0,.12),0 6px 20px rgba(0,0,0,.06);display:inline-block;line-height:0}
 #chart{display:block;user-select:none;-webkit-user-select:none;touch-action:pan-x pan-y}
 .side{background:var(--panel);border-left:1px solid var(--line);padding:14px 16px 40px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+/* 棒線などの設定は工程表の下に、低く横に並べて出す */
+.main{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto}
+.side{display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-end;justify-content:flex-start;align-content:flex-start;gap:8px 14px;text-align:left;
+  position:sticky;bottom:0;z-index:15;align-self:end;border-left:0;border-top:1px solid var(--line);max-height:34vh;overflow:auto;padding:8px 14px 10px;box-shadow:0 -6px 16px rgba(0,0,0,.06)}
+.side>*{flex:none;margin:0}
+.side>h2{align-self:center;flex-direction:column;align-items:flex-start;gap:0;font-size:13px;min-width:84px}
+.side>h2 .meta{font-size:11px;font-weight:400}
+.side>.hint{display:none}
+.side>.brk{flex-basis:100%;height:0}
+.side .fld{gap:2px}
+.side .fld>span{font-size:11px;white-space:nowrap}
+.side>.fld[style]{display:flex;flex-direction:row;gap:10px!important}
+.side .row2{display:flex;gap:8px}
+.side .fld select{width:auto;min-width:76px}
+.side input[type=text]{width:220px}
+.side .stepper input[type=date]{width:128px;flex:none}
+.side .btn,.side select,.side input{padding-top:3px;padding-bottom:3px;height:30px}
+.side .chk{height:30px;font-size:12px}
+.side .actions{flex-wrap:nowrap}
+/* 始点・終点の形と色は、押すと選択肢が開く */
+.pk{height:30px;display:inline-flex;align-items:center;gap:6px;padding:0 8px}
+.pk .sw{width:18px;height:18px;border-radius:50%;box-shadow:0 0 0 1px var(--line)}
+.pk::after{content:'▾';font-size:11px;color:var(--muted)}
+.pkpop{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;flex-wrap:nowrap}
+.pkpop[hidden]{display:none!important}
+.pkpop.caps,.pkpop.swatches{display:flex;gap:6px}
+.pkpop{animation:pkup .12s ease-out}
+@keyframes pkup{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .side h2{font-size:14px;margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .side h3{font-size:12px;color:var(--muted);margin:4px 0 0;font-weight:700;letter-spacing:.06em}
 .fld{display:grid;gap:4px}
@@ -983,6 +1012,9 @@ function delBar(b){edit(()=>{S.bars=S.bars.filter(x=>x.id!==b.id);sel=null;});to
 const side=document.getElementById('side');
 const capIcon=(t,dir)=>{const x=dir<0?7:29;return `<svg width="36" height="22" viewBox="0 0 36 22" aria-hidden="true"><path d="M${dir<0?(t==='arrow'?12:7):3} 11H${dir<0?33:(t==='arrow'?24:29)}" stroke="currentColor" stroke-width="2"/>${capPath(t,x,11,dir,2,'currentColor').replace('fill="#fff"','fill="var(--panel)"')}</svg>`;};
 function panel(){
+  /* 何も選んでいないときは右の欄を隠し、工程表を広く使う */
+  const none=!sel||(sel.type==='bar'&&!curBar())||(sel.type==='multi'&&!sel.ids.length);
+  if(document.body.classList.contains('noside')!==none){document.body.classList.toggle('noside',none);paint();}
   if(sel&&sel.type==='multi')return panelMulti(sel.ids.map(id=>S.bars.find(x=>x.id===id)).filter(Boolean));
   const b=curBar();
   if(b)return panelBar(b);
@@ -994,12 +1026,13 @@ function panelBar(b){
   const cal=diffD(b.s,b.e)+1, wd=workDays(b.s,b.e);
   side.innerHTML=`
   <h2>棒線 <span class="meta">${cal}日（稼働 ${wd}日）</span></h2>
-  <label class="fld"><span>作業名（棒線と一緒に動きます）</span><input type="text" id="bT" value="${esc(b.t)}" placeholder="例：外部足場組立"></label>
+  <label class="fld"><span>作業名</span><input type="text" id="bT" value="${esc(b.t)}" placeholder="例：外部足場組立"></label>
   <div class="fld" style="gap:8px">
     <div class="fld"><span>開始</span><div class="stepper"><button class="btn ic" data-st="s-" aria-label="開始を1日前へ">−</button><input type="date" id="bS" value="${b.s}"><button class="btn ic" data-st="s+" aria-label="開始を1日後へ">＋</button></div></div>
     <div class="fld"><span>終了</span><div class="stepper"><button class="btn ic" data-st="e-" aria-label="終了を1日前へ">−</button><input type="date" id="bE" value="${b.e}"><button class="btn ic" data-st="e+" aria-label="終了を1日後へ">＋</button></div></div>
   </div>
   <div class="actions"><button class="btn" data-st="m-">◀ 1日早める</button><button class="btn" data-st="m+">1日遅らせる ▶</button></div>
+  <div class="actions"><button class="btn" id="bDup" title="複製（Ctrl+D）">複製</button><button class="btn danger" id="bDel">削除</button></div>
   <div class="fld"><span>始点の形</span><div class="caps" role="group" aria-label="始点の形">${CAPS.map(([v,n])=>`<button data-sc="${v}" title="${n}" aria-label="${n}" aria-pressed="${b.sc===v}">${capIcon(v,-1)}</button>`).join('')}</div></div>
   <div class="fld"><span>終点の形</span><div class="caps" role="group" aria-label="終点の形">${CAPS.map(([v,n])=>`<button data-ec="${v}" title="${n}" aria-label="${n}" aria-pressed="${b.ec===v}">${capIcon(v,1)}</button>`).join('')}</div></div>
   <div class="row2">
@@ -1014,7 +1047,6 @@ function panelBar(b){
   <div class="row2"><label class="fld"><span>揃え（入り切るとき）</span><select id="bTa"><option value="left">左寄せ</option><option value="center">中央配置</option><option value="right">右寄せ</option></select></label>
   <label class="fld"><span>揃え（入り切らないとき）</span><select id="bTao"><option value="left">左寄せ</option><option value="center">中央配置</option><option value="right">右寄せ</option></select></label></div>
   <label class="chk"><input type="checkbox" id="bDot" ${b.dot?'checked':''}> 休日（青い列）は点線にする</label>
-  <div class="actions"><button class="btn" id="bDup">複製（Ctrl+D）</button><button class="btn" id="bDef" title="次から引く棒線をこの形にする">この形を初期設定にする</button><button class="btn danger" id="bDel">削除</button></div>
   <p class="hint">棒線をドラッグで移動、両端の○で伸び縮み。<br>棒線を<b>右クリック</b>すると端の形をすぐ選べます。<br><kbd>←</kbd><kbd>→</kbd> 移動　<kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 終了日<br><kbd>Alt</kbd>+<kbd>←</kbd><kbd>→</kbd> 開始日　<kbd>↑</kbd><kbd>↓</kbd> 段の移動<br>ダブルクリックか <kbd>Enter</kbd> で作業名を直接入力。</p>`;
   const $=id=>document.getElementById(id);
   $('bLs').value=b.ls;$('bW').value=String(b.w);$('bTp').value=b.tp;$('bFs').value=b.fs||'m';$('bTa').value=b.ta==='left'||b.ta==='right'?b.ta:'center';$('bTao').value=b.tao==='left'||b.tao==='right'?b.tao:'center';
@@ -1039,7 +1071,6 @@ function panelBar(b){
   $('bTao').addEventListener('change',ev=>edit(()=>{b.tao=ev.target.value;}));
   $('bDot').addEventListener('change',ev=>edit(()=>{b.dot=ev.target.checked;}));
   $('bDup').addEventListener('click',()=>dupBar(b));
-  $('bDef').addEventListener('click',()=>setBarDefFrom(b));
   $('bDel').addEventListener('click',()=>delBar(b));
 }
 function panelMulti(list){
@@ -1123,7 +1154,7 @@ function helpHTML(){return `<h2>使い方</h2>
   <b>範囲選択</b>（または Shift+ドラッグ）で囲むと、複数の棒線の端の形をまとめて変えられます。<br>日付の数字をクリックすると<b>休工日</b>の切り替え。工種名をクリックすると行の編集。<br>打合・検査欄や主要行事欄は、空いている日を<b>クリック</b>するとその場で書き込めます。<br>祝日を稼働にする時は上の<b>祝日</b>、棒線の初期設定と会社独自の休み・出勤日は<b>⚙ 設定</b>から。<br>表示の拡大・縮小は上の <b>－ ＋</b> か <kbd>Ctrl</kbd>+ホイール。</p>
   `;}
 function panelSheet(){
-  side.innerHTML=`<h2>設定</h2><p class="hint">棒線・工種名・打合せの文字をクリックすると、ここでその設定ができます。</p>`;
+  side.innerHTML='';
 }
 /* ===== メニュー（工事の情報・右欄の記入・休み・設定・使い方） ===== */
 const infoDlg=document.getElementById('infoDlg'),infoBody=document.getElementById('infoBody'),confPane=document.getElementById('confPane');
@@ -1935,6 +1966,33 @@ aiPane.querySelector('.quick').addEventListener('click',e=>{
   else{const cb=curBar();aiIn.value=cb?`「${cb.t||'この作業'}」が3日遅れたら、後の工程と竣工にどんな影響がありますか？`:'「（作業名）」が3日遅れたら、後の工程と竣工にどんな影響がありますか？';aiIn.focus();if(!cb){const i=aiIn.value.indexOf('（作業名）');aiIn.setSelectionRange(i+1,i+6);}}
 });
 boot();
+
+/* 右（下）の欄の「始点の形・終点の形・色」を、押すと開くボタンにまとめる */
+(function(){
+  let openPop=null;
+  const close=()=>{if(openPop){openPop.hidden=true;openPop=null;}};
+  function fold(){
+    side.querySelectorAll('.caps:not(.pkpop),.swatches:not(.pkpop)').forEach(g=>{
+      const cur=g.querySelector('[aria-pressed=true]');
+      const b=document.createElement('button');b.type='button';b.className='btn pk';
+      const lab=(g.closest('.fld')?.querySelector(':scope>span')?.textContent||'').trim();
+      b.setAttribute('aria-label',lab+'を選ぶ');b.setAttribute('aria-haspopup','true');
+      if(g.classList.contains('swatches')){const d=document.createElement('span');d.className='sw';d.style.background=cur?cur.style.background:'transparent';b.append(d);}
+      else b.innerHTML=cur?cur.innerHTML:'（混在）';
+      g.before(b);g.classList.add('pkpop');g.hidden=true;document.body.append(g);
+      const f=b.closest('.side>.fld');if(f&&f.previousElementSibling&&f.previousElementSibling.matches('.actions'))f.before(Object.assign(document.createElement('div'),{className:'brk'}));
+      b.addEventListener('click',e=>{e.stopPropagation();const was=openPop===g;close();if(was)return;
+        g.hidden=false;const r=b.getBoundingClientRect(),w=g.offsetWidth,h=g.offsetHeight;
+        g.style.left=Math.round(Math.max(8,Math.min(r.left,innerWidth-w-8)))+'px';
+        g.style.top=Math.round(r.top-h-4>8?r.top-h-4:r.bottom+4)+'px';openPop=g;});
+      g.addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(close,0);});
+    });
+  }
+  new MutationObserver(()=>{if(side.querySelector('.caps:not(.pkpop),.swatches:not(.pkpop)')){document.querySelectorAll('body>.pkpop').forEach(x=>x.remove());openPop=null;fold();}}).observe(side,{childList:true,subtree:true});
+  document.addEventListener('pointerdown',e=>{if(openPop&&!openPop.contains(e.target)&&!e.target.closest('.pk'))close();},true);
+  addEventListener('scroll',close,true);addEventListener('resize',close);
+  fold();
+})();
 </script>
 
 <script>
@@ -2048,6 +2106,7 @@ function openSetup(first){
     if(n){const got=list.map(x=>all[x&&x.id]).filter(Boolean).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
       if(got){S=normSheet(got);isSample=false;sel=null;undoStack=[];redoStack=[];remember(S.id);}}
     syncBar();paint();panel();updUndo();renderSheetSel();
+    if(n)setStatus('ok',url()?'取り込みました（同期します）':'保存済み（この端末）');
     $('kGasMsg').textContent=n?`${n}件の工程表を取り込みました（「${S.name}」を開いています。ほかは左上の切り替えから選べます）`:'新しく取り込む工程表はありませんでした（同じか新しいものがすでにあります）';
     if(n)later(0);
   };
@@ -2058,7 +2117,15 @@ if(om){const b=document.createElement('button');b.type='button';b.innerHTML='同
   b.addEventListener('click',e=>{e.stopPropagation();om.hidden=true;openSetup(false);});om.appendChild(b);}
 const st=document.getElementById('status');if(st){st.style.cursor='pointer';st.title='同期の設定';st.addEventListener('click',()=>openSetup(false));}
 if(!url()&&!g('koutei.setupSeen'))setTimeout(()=>openSetup(true),900);
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator){
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{
+    /* 開くたび・画面に戻るたびに新しい版がないか確かめる */
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{});});}).catch(()=>{}));
+  /* 新しい版に入れ替わったら、編集中でなければ読み直して新しい画面にする */
+  const had=!!navigator.serviceWorker.controller;let reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||reloaded)return;reloaded=true;
+    const go=()=>{if(dirty||saving){setTimeout(go,1500);return;}location.reload();};go();});
+}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
 })();
 
