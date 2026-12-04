@@ -136,6 +136,18 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .wx button[aria-pressed="true"]{background:var(--soft);color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .temp{display:flex;justify-content:flex-end;align-items:flex-end;gap:4px;font-size:13px;color:#6b7194}
 .temp i{display:block;width:120px;border-bottom:1px solid #1e2350;height:34px}
+.fc{position:absolute;left:0;right:0;top:94px;height:108px}
+.fch{display:flex;justify-content:space-between;align-items:center;height:22px;font-size:11px;color:#6b7194}
+.fch b{font-weight:700;color:#1e2350;font-size:12px;margin-right:6px}
+.fch button{font-size:11px;font-weight:700;color:var(--accent);padding:3px 8px;border-radius:7px;background:var(--soft)}
+.fcg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:3px}
+.fcd{border-radius:10px;background:#f6f7fc;padding:5px 2px 6px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;color:#1e2350;line-height:1.25}
+.fcd b{font-size:11px;font-weight:700}.fcd b.sun{color:#e5484d}.fcd b.sat{color:#2f6fde}
+.fcd svg{width:26px;height:26px;margin:1px 0}
+.fcd .t{font-size:12px}.fcd .t em{font-style:normal;font-weight:800;color:#e5484d}.fcd .t s{text-decoration:none;color:#2f6fde}
+.fcd .p{font-size:10px;color:#2f6fde}
+.fcd.sel{background:var(--soft);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.fcmsg{font-size:11px;color:#6b7194;padding:24px 4px;text-align:center}
 .lined{background:repeating-linear-gradient(transparent 0 27px,#eceef6 27px 28px)}
 .wk{position:absolute;inset:16px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr;gap:10px}
 .wb{border:1.5px solid #1e2350;border-radius:6px;overflow:hidden;display:flex;flex-direction:column}
@@ -418,7 +430,7 @@ function dayView(){
     '<div class="tline" style="height:'+(VH-32-top)+'px;margin-top:12px">'+tl+'</div></div>'+
     '<div class="col" style="left:416px;width:390px">'+miniCal()+'<div class="h" style="margin-top:14px">タスク <small>'+(taskErr?esc(taskErr):tasks.length?'1週間以内と優先度 高 '+tr.shown+'件／未完了 '+tasks.length+'件'+(tr.shown>9?'・スクロールで続き':''):'空き行に手書きできます')+'</small></div><div class="tasks">'+tr.rows+'</div></div>'+
     '<div class="col" style="left:826px;width:338px"><div class="wx">'+WX.map((w,i)=>'<button data-wx="'+i+'" aria-pressed="'+(wx===i)+'" aria-label="'+w[0]+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+w[1]+'</svg></button>').join('')+'</div>'+
-    '<div class="temp"><i></i>℃</div><div class="note" style="top:112px"><div class="h">ノート</div></div></div>';
+    '<div class="temp"><i></i>℃</div>'+fcHtml()+'<div class="note" style="top:212px"><div class="h">ノート</div></div></div>';
 }
 function weekView(){
   const st=weekStart(S.date);let h='<div class="wk">';
@@ -648,6 +660,51 @@ $('setBtn').onclick=async()=>{closeMore();
   sheet('<h2>表示するカレンダー</h2><p>手帳に出すカレンダーを選びます。</p>'+(cals||[]).map(c=>'<label class="calrow fing" style="font-size:14px;color:inherit"><i style="background:'+c.col+'"></i><span>'+esc(c.name)+'</span><input type="checkbox" data-cal="'+esc(c.id)+'"'+(calSel.includes(c.id)?' checked':'')+'></label>').join('')+'<div class="row"><button class="btn pri" id="ok">決定</button></div>',(bg,close)=>{
     bg.querySelector('#ok').onclick=()=>{calSel=[...bg.querySelectorAll('[data-cal]')].filter(x=>x.checked).map(x=>x.dataset.cal);lsSet('techo.cals',calSel);if(db&&uid)db.collection('data/users/'+uid).doc('techo-settings').set({cals:calSel}).catch(()=>{});evCache={};close();loadEvents(S.date,true)}})};
 
+/* ---------- weather forecast（Open-Meteo：気象庁などの予報モデル。今日から3日後まで） ---------- */
+const WXLOC_DEF={name:'日置市東市来町',lat:31.6537,lon:130.3797};
+let wxLoc=lsGet('techo.wxloc')||WXLOC_DEF,fc=lsGet('techo.fc'),fcErr='',fcBusy=false;
+const WXCOL=['#f0a020','#e8912d','#8a90b0','#3b82f6','#7cb4e8','#8b5cf6'];
+function wmoIdx(c){return c<=1?0:c===2?1:c<=48?2:(c>=71&&c<=77)||c===85||c===86?4:c>=95?5:3}
+function fcHtml(){
+  const t0=ymd(new Date()),sel=ymd(S.date);
+  const days=fc&&fc.loc===wxLoc.lat+','+wxLoc.lon?(fc.days||[]).filter(x=>x.d>=t0).slice(0,4):[];
+  let g='';
+  if(!days.length)g='<div class="fcmsg">'+(fcErr?esc(fcErr):fcBusy?'予報を読み込み中…':'予報を読み込み中…')+'</div>';
+  else g='<div class="fcg">'+days.map(x=>{const d=new Date(x.d+'T00:00:00'),w=d.getDay(),i=wmoIdx(x.c);
+    return '<div class="fcd'+(x.d===sel?' sel':'')+'"><b class="'+(w===0?'sun':w===6?'sat':'')+'">'+(x.d===t0?'今日':(d.getMonth()+1)+'/'+d.getDate())+'('+'日月火水木金土'[w]+')</b>'+
+      '<svg viewBox="0 0 24 24" fill="none" stroke="'+WXCOL[i]+'" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-label="'+WX[i][0]+'">'+WX[i][1]+'</svg>'+
+      '<span class="t"><em>'+Math.round(x.hi)+'°</em>/<s>'+Math.round(x.lo)+'°</s></span><span class="p">☂ '+(x.p==null?'-':x.p)+'%</span></div>'}).join('')+'</div>';
+  return '<div class="fc"><div class="fch"><span><b>天気予報</b>'+esc(wxLoc.name)+'</span><button id="fcLoc">場所</button></div>'+g+'</div>';
+}
+async function loadFc(force){
+  const key=wxLoc.lat+','+wxLoc.lon;
+  if(fcBusy||(!force&&fc&&fc.loc===key&&Date.now()-fc.t<3600e3&&fc.days&&fc.days[0]&&fc.days[0].d<=ymd(new Date())))return;
+  fcBusy=true;
+  try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+wxLoc.lat+'&longitude='+wxLoc.lon+'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=5');
+    if(!r.ok)throw new Error(r.status);const dl=(await r.json()).daily;
+    fc={t:Date.now(),loc:key,days:dl.time.map((d,i)=>({d,c:dl.weather_code[i],hi:dl.temperature_2m_max[i],lo:dl.temperature_2m_min[i],p:dl.precipitation_probability_max[i]}))};
+    lsSet('techo.fc',fc);fcErr=''}
+  catch(e){fcErr=fc&&fc.loc===key?'':'予報を取得できません（通信を確認）'}
+  fcBusy=false;if(S.view==='day')render()
+}
+function locSheet(){
+  sheet('<h2>天気予報の場所</h2><p>地名で探すか、今いる場所を使います。</p><input type="text" id="locQ" placeholder="例：日置市、鹿児島市" value=""><div id="locRes" style="margin:8px 0;display:grid;gap:6px"></div><div class="row"><button class="btn" id="locHere">現在地を使う</button><button class="btn" id="locNo">やめる</button><button class="btn pri" id="locFind">探す</button></div>',(bg,close)=>{
+    const q=bg.querySelector('#locQ'),res=bg.querySelector('#locRes');setTimeout(()=>q.focus(),50);
+    const pick=l=>{wxLoc=l;lsSet('techo.wxloc',l);close();loadFc(true)};
+    bg.querySelector('#locNo').onclick=close;
+    const find=async()=>{const n=q.value.trim();if(!n){window.UIKit&&UIKit.shake(q);return}res.textContent='探しています…';
+      try{const j=await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=8&language=ja&countryCode=JP&name='+encodeURIComponent(n))).json();
+        const list=j.results||[];res.textContent=list.length?'':'見つかりません。市町村名で試してください';
+        list.forEach(x=>{const b=document.createElement('button');b.className='btn';b.style.textAlign='left';b.textContent=[x.admin1,x.admin2,x.name].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' ');
+          b.onclick=()=>pick({name:x.name,lat:+x.latitude.toFixed(4),lon:+x.longitude.toFixed(4)});res.appendChild(b)})}
+      catch(e){res.textContent='探せませんでした（通信を確認）'}};
+    bg.querySelector('#locFind').onclick=find;q.addEventListener('keydown',e=>{if(e.key==='Enter')find()});
+    bg.querySelector('#locHere').onclick=()=>{if(!navigator.geolocation){res.textContent='この端末では現在地が使えません';return}res.textContent='現在地を確認しています…';
+      navigator.geolocation.getCurrentPosition(p=>pick({name:'現在地',lat:+p.coords.latitude.toFixed(4),lon:+p.coords.longitude.toFixed(4)}),()=>{res.textContent='現在地が使えませんでした。地名で探してください'},{timeout:10000,maximumAge:600000})};
+  })}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#fcLoc')){e.preventDefault();locSheet()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadFc()});
+
 /* ---------- toolbar ---------- */
 function paintColors(){const mark=S.tool==='mark',C=mark?MARK_C:PEN_C,cur=mark?S.mi:S.ci;$('colors').innerHTML=C.map((c,i)=>'<button class="sw" data-c="'+i+'" style="background:'+c+(c==='#ffffff'?';box-shadow:inset 0 0 0 1.5px #c9cdf6':'')+'" aria-pressed="'+(i===cur)+'" aria-label="色'+(i+1)+'"></button>').join('')+'<button class="sw" id="moreCol" aria-label="ほかの色" style="background:conic-gradient(#e5484d,#f2b705,#1f9d6b,#2f6fe0,#8a4fd5,#e5484d)"></button>'}
 function colorPop(){let pop=$('cpop');if(pop){pop.remove();return}const mark=S.tool==='mark',A=mark?ALL_MARK:ALL_PEN,C=mark?MARK_C:PEN_C,cur=C[mark?S.mi:S.ci];
@@ -699,6 +756,7 @@ new ResizeObserver(fit).observe($('stage'));
 paintColors();fit();
 if(!tasks.length)setChip('taskSt','タスク');
 go();
+loadFc();
 
 /* ---------- capabilities ---------- */
 (async()=>{
