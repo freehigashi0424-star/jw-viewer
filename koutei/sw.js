@@ -1,5 +1,5 @@
 // 工程表メーカー オフライン起動用。同じ場所のファイルと cdnjs のライブラリだけ扱い、Googleの中継には触らない
-const CACHE = 'koutei-04fbd3d1f3';
+const CACHE = 'koutei-dabdff5f8e';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('koutei-') && k !== CACHE).map((k) => caches.delete(k))))); self.clients.claim(); });
