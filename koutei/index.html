@@ -73,6 +73,17 @@ input[type=month],input[type=date],input[type=number],input[type=text],select,te
 .menu-list button:hover{background:var(--accent-soft)}
 .menu-list small{color:var(--muted);display:block;font-size:11px}
 .main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0;min-height:0}
+/* 表示モード：右の欄と編集用のボタンを隠して、工程表だけを大きく見る */
+body.viewonly .main{grid-template-columns:minmax(0,1fr)}
+body.viewonly .side,body.viewonly .edonly{display:none!important}
+body.viewonly #chart{cursor:default}
+.mode{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.mode button{border:0;background:transparent;padding:5px 10px;cursor:pointer}
+.mode button[aria-pressed=true]{background:var(--accent);color:var(--panel)}
+.dlg .tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:0 16px}
+.dlg .tabs button{border:0;background:transparent;padding:8px 12px;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);font-weight:700}
+.dlg .tabs button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
+.dlg .pane{display:grid;gap:10px}
 .sheetwrap{min-width:0;overflow:auto;padding:16px;position:relative}
 .paper{background:var(--paper);box-shadow:0 1px 3px rgba(0,0,0,.12),0 6px 20px rgba(0,0,0,.06);display:inline-block;line-height:0}
 #chart{display:block;user-select:none;-webkit-user-select:none;touch-action:pan-x pan-y}
@@ -184,17 +195,16 @@ input.ed::selection{background:#bcd4f6;color:#0b2a5c}
       <label for="mSel" class="sr">表示</label><select id="mSel" aria-label="表示する期間"><option value="w3">3週間（作成日の週から）</option><option value="1">1ヶ月</option><option value="2">2ヶ月</option><option value="3">3ヶ月</option><option value="4">4ヶ月</option><option value="5">5ヶ月</option><option value="6">6ヶ月</option><option value="7">7ヶ月</option><option value="8">8ヶ月</option><option value="9">9ヶ月</option><option value="10">10ヶ月</option><option value="11">11ヶ月</option><option value="12">12ヶ月</option><option value="13">13ヶ月</option><option value="14">14ヶ月</option><option value="15">15ヶ月</option><option value="16">16ヶ月</option><option value="17">17ヶ月</option><option value="18">18ヶ月</option><option value="19">19ヶ月</option><option value="20">20ヶ月</option><option value="21">21ヶ月</option><option value="22">22ヶ月</option><option value="23">23ヶ月</option><option value="24">24ヶ月</option></select>
     </div>
     <div class="grp">
-      <label for="satSel">土曜</label>
-      <select id="satSel"><option value="work">稼働</option><option value="24">第2・4休</option><option value="off">全休</option></select>
-      <label for="holSel">祝日</label>
-      <select id="holSel" title="この現場で祝日を稼働日にするか"><option value="off">休み</option><option value="work">稼働</option></select>
-      <button class="btn" id="setBtn" title="棒線の初期設定・会社独自の休み・出勤日">⚙ 設定</button>
       <label for="zoomSel">表示</label>
       <button class="btn ic" id="zoomOut" title="縮小（Ctrl+ホイールでも可）" aria-label="縮小">－</button>
       <select id="zoomSel" aria-label="表示倍率"><option value="fit">幅に合わせる</option><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.75">75%</option><option value="0.9">90%</option><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="1.75">175%</option><option value="2">200%</option><option value="2.5">250%</option><option value="3">300%</option></select>
       <button class="btn ic" id="zoomIn" title="拡大（Ctrl+ホイールでも可）" aria-label="拡大">＋</button>
     </div>
     <div class="grp">
+      <div class="mode" role="group" aria-label="モード"><button id="modeEdit" aria-pressed="true">編集</button><button id="modeView" aria-pressed="false" title="右の欄を隠して工程表だけを見る（編集はできません）">表示</button></div>
+      <button class="btn" id="infoBtn" title="工事名・工事の情報・右欄の記入・休みや棒線の設定">☰ メニュー</button>
+    </div>
+    <div class="grp edonly">
       <button class="btn ic" id="undoBtn" title="元に戻す (Ctrl+Z)" aria-label="元に戻す">↶</button>
       <button class="btn ic" id="redoBtn" title="やり直す (Ctrl+Y)" aria-label="やり直す">↷</button>
       <button class="btn" id="addBarBtn">＋ 作業</button>
@@ -222,6 +232,17 @@ input.ed::selection{background:#bcd4f6;color:#0b2a5c}
       <div class="paper"><svg id="chart" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="工程表"></svg></div>
     </div>
     <aside class="side" id="side" aria-label="設定パネル"></aside>
+    <dialog class="dlg" id="infoDlg" aria-labelledby="infoTtl">
+      <div class="hd"><span id="infoTtl">メニュー</span><button class="btn" id="infoClose">閉じる</button></div>
+      <div class="tabs" role="tablist"><button role="tab" data-tab="info" aria-selected="true">工事の情報</button><button role="tab" data-tab="notes" aria-selected="false">右欄の記入</button><button role="tab" data-tab="conf" aria-selected="false">休み・設定</button><button role="tab" data-tab="help" aria-selected="false">使い方</button></div>
+      <div class="bd" id="infoBody"></div>
+      <div id="confPane" class="bd" hidden>
+        <div class="row2"><label class="fld"><span>土曜（この工程表）</span><select id="satSel"><option value="work">稼働</option><option value="24">第2・4休</option><option value="off">全休</option></select></label>
+        <label class="fld"><span>祝日（この工程表）</span><select id="holSel" title="この現場で祝日を稼働日にするか"><option value="off">休み</option><option value="work">稼働</option></select></label></div>
+        <div class="hint">日付の数字をクリックすると、その日だけ休工日・稼働日を切り替えられます。</div>
+        <div class="actions"><button class="btn" id="setBtn" title="棒線の初期設定・会社独自の休み・出勤日">⚙ 棒線の初期設定・会社の休み</button></div>
+      </div>
+    </dialog>
     <dialog class="dlg" id="setDlg" aria-labelledby="setTtl">
       <div class="hd"><span id="setTtl">設定</span><button class="btn" id="setClose">閉じる</button></div>
       <div class="bd">
@@ -1094,32 +1115,45 @@ function panelEvent(ev){
   side.querySelectorAll('[data-st]').forEach(b=>b.addEventListener('click',()=>edit(()=>{ev.d=addD(ev.d,b.dataset.st==='+'?1:-1);})));
   $('evDel').addEventListener('click',()=>edit(()=>{S.events=S.events.filter(x=>x.id!==ev.id);sel=null;}));
 }
-function panelSheet(){
-  const I=S.info,N=S.notes,P=S.prog;
-  side.innerHTML=`
-  <h2>使い方</h2>
+function helpHTML(){return `<h2>使い方</h2>
   <p class="hint">
   空いている所を<b>横にドラッグ</b>すると棒線ができます（ダブルクリックでも可）。<br>
   棒線を<b>ドラッグで移動</b>、<b>両端で伸び縮み</b>。上下に動かすと別の工種へ移せます。<br>
   棒線をクリックすると、ここで<b>端の形（矢印・丸など）</b>や色を変えられます。<br>
   <b>範囲選択</b>（または Shift+ドラッグ）で囲むと、複数の棒線の端の形をまとめて変えられます。<br>日付の数字をクリックすると<b>休工日</b>の切り替え。工種名をクリックすると行の編集。<br>打合・検査欄や主要行事欄は、空いている日を<b>クリック</b>するとその場で書き込めます。<br>祝日を稼働にする時は上の<b>祝日</b>、棒線の初期設定と会社独自の休み・出勤日は<b>⚙ 設定</b>から。<br>表示の拡大・縮小は上の <b>－ ＋</b> か <kbd>Ctrl</kbd>+ホイール。</p>
-  <details open><summary>工事の情報</summary><div class="fld" style="gap:10px">
+  `;}
+function panelSheet(){
+  side.innerHTML=helpHTML()+`<p class="hint">工事名・工事の情報・右欄の記入・休みの設定は、上の<b>☰ メニュー</b>から入力します。</p><div class="actions"><button class="btn" id="openInfo">☰ メニューを開く</button></div><p class="hint"><kbd>Ctrl</kbd>+<kbd>Z</kbd> 元に戻す　<kbd>Ctrl</kbd>+<kbd>Y</kbd> やり直す</p>`;
+  document.getElementById('openInfo').addEventListener('click',()=>openInfo('info'));
+}
+/* ===== メニュー（工事の情報・右欄の記入・休み・設定・使い方） ===== */
+const infoDlg=document.getElementById('infoDlg'),infoBody=document.getElementById('infoBody'),confPane=document.getElementById('confPane');
+let infoTab='info';
+function openInfo(tab){infoTab=tab||infoTab;renderInfo();if(!infoDlg.open)infoDlg.showModal();}
+function renderInfo(){
+  const I=S.info,N=S.notes,P=S.prog;
+  infoDlg.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===infoTab)));
+  confPane.hidden=infoTab!=='conf';infoBody.hidden=infoTab==='conf';
+  if(infoTab==='conf'){syncBar();return;}
+  if(infoTab==='help'){infoBody.innerHTML='<div class="pane">'+helpHTML()+'</div>';return;}
+  infoBody.innerHTML=infoTab==='info'?`<div class="pane"><div class="fld" style="gap:10px">
     <label class="fld"><span>工事名</span><input type="text" data-i="project" value="${esc(I.project)}"></label>
     <label class="fld"><span>請負者名</span><input type="text" data-i="company" value="${esc(I.company)}"></label>
     <label class="fld"><span>施工場所</span><input type="text" data-i="place" value="${esc(I.place)}"></label>
     <div class="row2"><label class="fld"><span>着工</span><input type="date" data-i="start" value="${I.start}"></label><label class="fld"><span>竣工</span><input type="date" data-i="end" value="${I.end}"></label></div>
     <div class="row2"><label class="fld"><span>現場代理人</span><input type="text" data-i="agent" value="${esc(I.agent)}" placeholder="電子印鑑になります（例：東）"></label><label class="fld"><span>作成者</span><input type="text" data-i="author" value="${esc(I.author)}"></label></div>
     <div class="row2"><label class="fld"><span>作成日</span><input type="date" data-i="made" value="${I.made}"></label><label class="fld"><span>No.</span><input type="text" data-i="no" value="${esc(I.no)}"></label></div>
-  </div></details>
-  <details open><summary>右欄の記入</summary><div class="fld" style="gap:10px">
+  </div>
+  </div>`:`<div class="pane"><div class="fld" style="gap:10px">
     <label class="fld"><span>記事</span><textarea rows="4" data-n="kiji">${esc(N.kiji)}</textarea></label>
     <label class="fld"><span>備考</span><textarea rows="3" data-n="biko">${esc(N.biko)}</textarea></label>
     <label class="fld"><span>安全注意事項</span><textarea rows="4" data-n="anzen">${esc(N.anzen)}</textarea></label>
     <span class="meta">進捗状況（累計 ％）</span>
     <div class="row2"><label class="fld"><span>予定・今月</span><input type="number" min="0" max="100" data-p="planNow" value="${P.planNow}"></label><label class="fld"><span>予定・来月</span><input type="number" min="0" max="100" data-p="planNext" value="${P.planNext}"></label></div>
     <div class="row2"><label class="fld"><span>実施・今月</span><input type="number" min="0" max="100" data-p="actNow" value="${P.actNow}"></label><label class="fld"><span>実施・来月</span><input type="number" min="0" max="100" data-p="actNext" value="${P.actNext}"></label></div>
-  </div></details>
-  <p class="hint"><kbd>Ctrl</kbd>+<kbd>Z</kbd> 元に戻す　<kbd>Ctrl</kbd>+<kbd>Y</kbd> やり直す</p>`;
+  </div>
+  </div>`;
+  const side=infoBody;
   const bind=(attr,obj)=>side.querySelectorAll(`[data-${attr}]`).forEach(inp=>{
     let nb=null;inp.addEventListener('focus',()=>{nb=snapshot();});
     inp.addEventListener('input',()=>{obj()[inp.dataset[attr]]=inp.value;
@@ -1129,6 +1163,22 @@ function panelSheet(){
   });
   bind('i',()=>S.info);bind('n',()=>S.notes);bind('p',()=>S.prog);
 }
+infoDlg.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{infoTab=b.dataset.tab;renderInfo();}));
+document.getElementById('infoClose').addEventListener('click',()=>infoDlg.close());
+document.getElementById('infoBtn').addEventListener('click',()=>openInfo());
+/* ===== 表示モード ===== */
+let viewOnly=false;
+function setViewOnly(v,quiet){viewOnly=!!v;document.body.classList.toggle('viewonly',viewOnly);
+  document.getElementById('modeEdit').setAttribute('aria-pressed',String(!viewOnly));document.getElementById('modeView').setAttribute('aria-pressed',String(viewOnly));
+  try{localStorage.setItem('koutei.viewonly',viewOnly?'1':'0');}catch(_){}
+  if(viewOnly){closeEditor(true);closeCtx&&closeCtx();sel=null;}
+  paint();panel();if(!quiet)toast(viewOnly?'表示モードにしました（編集するときは「編集」）':'編集モードにしました');}
+document.getElementById('modeEdit').addEventListener('click',()=>setViewOnly(false));
+document.getElementById('modeView').addEventListener('click',()=>setViewOnly(true));
+/* 表示モードでは工程表の上の操作（棒線の作成・移動・右クリック・休工日の切り替え）を止める */
+['pointerdown','dblclick','contextmenu'].forEach(t=>chart.addEventListener(t,e=>{if(viewOnly){e.stopImmediatePropagation();if(t==='contextmenu')e.preventDefault();}},true));
+document.addEventListener('keydown',e=>{if(!viewOnly)return;const tg=e.target;if(tg&&/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))return;if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].includes(e.key))return;if(e.key.length===1||/^(Delete|Backspace|Arrow|Enter)/.test(e.key))e.stopImmediatePropagation();},true);
+try{if(localStorage.getItem('koutei.viewonly')==='1')setTimeout(()=>setViewOnly(true,true),0);}catch(_){}
 function armDelete(btn,fn){
   let t=null;btn.addEventListener('click',()=>{
     if(btn.classList.contains('armed')){clearTimeout(t);fn();return;}
