@@ -2046,10 +2046,11 @@ function openSetup(first){
     lsSet(all);
     if(d&&d.company&&(+d.company.updated||0)>(+CO.updated||0)){s('koutei.company',JSON.stringify(d.company));CO=normCo(d.company);}
     sheets=Object.values(all).map(x=>({id:x.id,name:x.name,updated:x.updated||0}));
-    if(n&&(isSample||!all[S.id])){const p=sheets.slice().sort((a,b)=>b.updated-a.updated)[0];S=normSheet(all[p.id]);isSample=false;sel=null;undoStack=[];redoStack=[];}
-    else if(n&&all[S.id]&&!dirty){S=normSheet(all[S.id]);}
+    /* 取り込んだ工程表（いちばん新しいもの）をすぐ開く */
+    if(n){const got=list.map(x=>all[x&&x.id]).filter(Boolean).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
+      if(got){S=normSheet(got);isSample=false;sel=null;undoStack=[];redoStack=[];remember(S.id);}}
     syncBar();paint();panel();updUndo();renderSheetSel();
-    $('kGasMsg').textContent=n?`${n}件の工程表を取り込みました`:'新しく取り込む工程表はありませんでした';
+    $('kGasMsg').textContent=n?`${n}件の工程表を取り込みました（「${S.name}」を開いています。ほかは左上の切り替えから選べます）`:'新しく取り込む工程表はありませんでした（同じか新しいものがすでにあります）';
     if(n)later(0);
   };
 }
