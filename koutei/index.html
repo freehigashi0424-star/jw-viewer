@@ -1123,8 +1123,9 @@ function helpHTML(){return `<h2>使い方</h2>
   <b>範囲選択</b>（または Shift+ドラッグ）で囲むと、複数の棒線の端の形をまとめて変えられます。<br>日付の数字をクリックすると<b>休工日</b>の切り替え。工種名をクリックすると行の編集。<br>打合・検査欄や主要行事欄は、空いている日を<b>クリック</b>するとその場で書き込めます。<br>祝日を稼働にする時は上の<b>祝日</b>、棒線の初期設定と会社独自の休み・出勤日は<b>⚙ 設定</b>から。<br>表示の拡大・縮小は上の <b>－ ＋</b> か <kbd>Ctrl</kbd>+ホイール。</p>
   `;}
 function panelSheet(){
-  side.innerHTML=helpHTML()+`<p class="hint">工事名・工事の情報・右欄の記入・休みの設定は、上の<b>☰ メニュー</b>から入力します。</p><div class="actions"><button class="btn" id="openInfo">☰ メニューを開く</button></div><p class="hint"><kbd>Ctrl</kbd>+<kbd>Z</kbd> 元に戻す　<kbd>Ctrl</kbd>+<kbd>Y</kbd> やり直す</p>`;
+  side.innerHTML=`<h2>設定</h2><p class="hint">棒線・工種名・打合せの文字をクリックすると、ここでその設定ができます。</p><p class="hint">工事の情報・右欄の記入・休みの設定・使い方は、上の<b>☰ メニュー</b>にあります。</p><div class="actions"><button class="btn" id="openInfo">☰ メニューを開く</button><button class="btn" id="openHelp">使い方</button></div>`;
   document.getElementById('openInfo').addEventListener('click',()=>openInfo('info'));
+  document.getElementById('openHelp').addEventListener('click',()=>openInfo('help'));
 }
 /* ===== メニュー（工事の情報・右欄の記入・休み・設定・使い方） ===== */
 const infoDlg=document.getElementById('infoDlg'),infoBody=document.getElementById('infoBody'),confPane=document.getElementById('confPane');
@@ -2045,10 +2046,11 @@ function openSetup(first){
     lsSet(all);
     if(d&&d.company&&(+d.company.updated||0)>(+CO.updated||0)){s('koutei.company',JSON.stringify(d.company));CO=normCo(d.company);}
     sheets=Object.values(all).map(x=>({id:x.id,name:x.name,updated:x.updated||0}));
-    if(n&&(isSample||!all[S.id])){const p=sheets.slice().sort((a,b)=>b.updated-a.updated)[0];S=normSheet(all[p.id]);isSample=false;sel=null;undoStack=[];redoStack=[];}
-    else if(n&&all[S.id]&&!dirty){S=normSheet(all[S.id]);}
+    /* 取り込んだ工程表（いちばん新しいもの）をすぐ開く */
+    if(n){const got=list.map(x=>all[x&&x.id]).filter(Boolean).sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
+      if(got){S=normSheet(got);isSample=false;sel=null;undoStack=[];redoStack=[];remember(S.id);}}
     syncBar();paint();panel();updUndo();renderSheetSel();
-    $('kGasMsg').textContent=n?`${n}件の工程表を取り込みました`:'新しく取り込む工程表はありませんでした';
+    $('kGasMsg').textContent=n?`${n}件の工程表を取り込みました（「${S.name}」を開いています。ほかは左上の切り替えから選べます）`:'新しく取り込む工程表はありませんでした（同じか新しいものがすでにあります）';
     if(n)later(0);
   };
 }
