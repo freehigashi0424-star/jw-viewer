@@ -105,6 +105,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 #kt{position:relative;margin:6px 0 2px;border:1.5px solid #1e2350;border-radius:4px;background:#fff;display:flex;flex-direction:column;overflow:hidden}
 #kt .kh{display:flex;align-items:center;gap:6px;padding:3px 6px;border-bottom:1px solid var(--rule);font-size:11px;color:#6b7194;height:24px;flex:none}
 #kt .kh b{font-size:12.5px;color:#1e2350}#kt .kh span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#kt .kh a{font-size:11px;font-weight:700;color:#fff;padding:2px 8px;border-radius:7px;background:var(--accent);flex:none;text-decoration:none}
 #kt .kh button{font-size:11px;font-weight:700;color:var(--accent);padding:2px 7px;border-radius:7px;background:var(--soft);flex:none}
 #kt .kd{display:grid;grid-template-columns:60px repeat(14,1fr);flex:none;border-bottom:1px solid #1e2350}
 #kt .kd i{font-style:normal;text-align:center;font-size:9.5px;line-height:1.15;padding:1px 0;color:#1e2350;border-left:1px solid #eceef6}
@@ -692,10 +693,11 @@ function ktOff(sh,d){if((sh.onDays||[]).includes(d))return false;if((sh.offDays|
   const dt=new Date(d+'T00:00:00'),w=dt.getDay();if(w===0)return true;if(isHol(dt))return sh.hol!=='work';
   if(w===6){if(sh.sat==='off')return true;if(sh.sat==='24'){const n=Math.ceil(dt.getDate()/7);return n===2||n===4}}return false}
 function ktHtml(h){
+  const KURL='https://freehigashi0424-star.github.io/jw-viewer/koutei/',kop='<a id="ktOpen" href="'+KURL+'" target="_blank" rel="noopener">工程表を開く ↗</a>';
   const head='<div class="kh"><b>二週工程</b><span>';
-  if(!window.techoRelay)return '<div id="kt" style="height:'+h+'px">'+head+'</span></div><div class="kmsg">工程表アプリの工程は、ホーム画面の独立版で表示されます。</div></div>';
+  if(!window.techoRelay)return '<div id="kt" style="height:'+h+'px">'+head+'</span>'+kop+'</div><div class="kmsg">工程表アプリの工程は、ホーム画面の独立版で表示されます。</div></div>';
   const sh=ktSheet();
-  if(!sh)return '<div id="kt" style="height:'+h+'px">'+head+'</span><button id="ktReload">読み込む</button></div><div class="kmsg">'+(ktErr?esc(ktErr):ktBusy?'工程表を読み込み中…':'工程表がまだありません')+'</div></div>';
+  if(!sh)return '<div id="kt" style="height:'+h+'px">'+head+'</span>'+kop+'<button id="ktReload">読み込む</button></div><div class="kmsg">'+(ktErr?esc(ktErr):ktBusy?'工程表を読み込み中…':'工程表がまだありません')+'</div></div>';
   const st=new Date(S.date.getFullYear(),S.date.getMonth(),S.date.getDate()),days=[...Array(14)].map((_,i)=>addD(st,i)),ks=days.map(ymd),k0=ks[0],k1=ks[13],t0=ymd(new Date());
   const off=ks.map(k=>ktOff(sh,k));
   const dh='<div class="kd"><i></i>'+days.map((d,i)=>{const w=d.getDay();return '<i class="'+(ks[i]===t0?'to ':'')+(w===0?'su':isHol(d)?'ho':w===6?'sa':'')+'"><b>'+d.getDate()+'</b>'+'日月火水木金土'[w]+'</i>'}).join('')+'</div>';
@@ -713,7 +715,7 @@ function ktHtml(h){
     inner+=es.map(e=>'<span class="ke" style="left:'+pct(col(e.d)+.5)+'%;top:'+(nl*22-8)+'px">▲'+esc(e.t||'')+'</span>').join('');
     rows+='<div class="kr" style="height:'+(nl*22+3+(es.length?10:0))+'px"><div class="kn">'+esc(r.name||'')+'</div>'+grid+'<div style="position:absolute;left:60px;right:0;top:0;bottom:0">'+inner+'</div></div>'});
   if(!rows)rows='<div class="kmsg">この2週間に入っている工程はありません</div>';
-  return '<div id="kt" style="height:'+h+'px">'+head+esc(sh.name||'')+'</span>'+(ktSheets().length>1?'<button id="ktPick">切替</button>':'')+'<button id="ktReload">↻</button></div>'+dh+'<div id="ktb">'+rows+'</div></div>';
+  return '<div id="kt" style="height:'+h+'px">'+head+esc(sh.name||'')+'</span>'+kop+(ktSheets().length>1?'<button id="ktPick">切替</button>':'')+'<button id="ktReload">↻</button></div>'+dh+'<div id="ktb">'+rows+'</div></div>';
 }
 async function loadKt(force){
   if(!window.techoRelay||ktBusy)return;
