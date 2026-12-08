@@ -102,6 +102,24 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .ev{font-size:12px;line-height:1.35;border-left:3px solid;padding:2px 6px;border-radius:3px;margin:2px 0;white-space:normal;overflow-wrap:anywhere}
 .ev small{color:#6b7194;margin-left:4px}
 .tline{position:relative}
+#kt{position:absolute;left:0;right:0;bottom:0;border:1.5px solid #1e2350;border-radius:4px;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+#kt .kh{display:flex;align-items:center;gap:6px;padding:3px 6px;border-bottom:1px solid var(--rule);font-size:11px;color:#6b7194;height:24px;flex:none}
+#kt .kh b{font-size:12.5px;color:#1e2350}#kt .kh span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#kt .kh button{font-size:11px;font-weight:700;color:var(--accent);padding:2px 7px;border-radius:7px;background:var(--soft);flex:none}
+#kt .kd{display:grid;grid-template-columns:60px repeat(14,1fr);flex:none;border-bottom:1px solid #1e2350}
+#kt .kd i{font-style:normal;text-align:center;font-size:9.5px;line-height:1.15;padding:1px 0;color:#1e2350;border-left:1px solid #eceef6}
+#kt .kd i b{display:block;font-size:11px}#kt .kd i.su,#kt .kd i.ho{color:#e5484d}#kt .kd i.sa{color:#2f6fde}#kt .kd i.to{background:var(--soft)}
+#ktb{flex:1;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;position:relative}
+#kt .kr{position:relative;height:25px;border-bottom:1px solid #eceef6}
+#kt .kr .kn{position:absolute;left:0;top:0;width:58px;height:100%;font-size:10px;line-height:25px;padding-left:4px;color:#1e2350;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#fff;z-index:2;border-right:1px solid #d9dcec}
+#kt .kg{position:absolute;left:60px;right:0;top:0;bottom:0;display:grid;grid-template-columns:repeat(14,1fr);pointer-events:none}
+#kt .kg i{border-left:1px solid #f0f1f7}#kt .kg i.off{background:#f5f5f8}#kt .kg i.to{background:rgba(79,91,213,.06)}
+#kt .kb{position:absolute;height:3px;border-radius:2px;top:17px}#kt .kb.dash{background:none!important;border-top:3px dashed}
+#kt .kb em{position:absolute;left:0;bottom:3px;font-style:normal;font-size:9px;line-height:1.1;white-space:nowrap;color:#1e2350}
+#kt .kb.c0::before,#kt .kb.c1::after{content:"";position:absolute;top:-2.5px;width:8px;height:8px;border-radius:50%;background:inherit}
+#kt .kb.c0::before{left:-3px}#kt .kb.c1::after{right:-3px}
+#kt .ke{position:absolute;top:12px;font-size:9px;color:#d0281e;white-space:nowrap;transform:translateX(-4px)}
+#kt .kmsg{font-size:11px;color:#6b7194;padding:18px 10px;text-align:center;line-height:1.6}
 .hr{position:absolute;left:0;right:0;border-top:1px solid var(--rule);font-size:11px;color:#6b7194;padding-left:2px}
 .hr.half{border-top:1px dashed #eceef6}
 .tev{position:absolute;left:44px;font-size:12px;border-left:3px solid;padding:2px 6px;border-radius:4px;line-height:1.3;white-space:normal;overflow-wrap:anywhere;background-clip:padding-box;z-index:1}
@@ -255,6 +273,7 @@ const mcpApi={async callTool(server,tool,input){
   if(tool==='notion-query-data-sources'){if(input.data&&input.data.mode==='rows')throw err('tool_error');return{payload:await gas('tasks',{})}}
   if(tool==='notion-update-page')return{payload:await gas('status',{id:input.page_id,status:input.properties['ステータス']},true)};
   throw err('tool_error')}};
+window.techoRelay=(op,params,post)=>gas(op,params,post);
 window.claude={use:async n=>n==='user'?{id:async()=>'local'}:n==='db'?dbApi:n==='mcp'?mcpApi:null};
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 })();
@@ -421,7 +440,7 @@ function taskRows(n){
 }
 function dayView(){
   const d=S.date,evs=allEvs(d),ad=evs.filter(e=>e.ad),tm=evs.filter(e=>!e.ad);
-  const H1=6,H2=21,top=96,ph=(VH-32-top)/(H2-H1);
+  const H1=6,H2=21,top=96,KTH=236,ph=(VH-32-top-KTH)/(H2-H1);
   let tl='';for(let h=H1;h<=H2;h++){tl+='<div class="hr" style="top:'+((h-H1)*ph)+'px">'+pad(h)+':00</div>';if(h<H2)tl+='<div class="hr half" style="top:'+((h-H1+.5)*ph)+'px"></div>'}
   const box=tm.map(e=>{const s=Math.max(H1,e.s.getHours()+e.s.getMinutes()/60),en=Math.min(H2,Math.max(s+.5,e.e.getHours()+e.e.getMinutes()/60+(ymd(e.e)>ymd(d)?24:0)));return{e,s,en}}).filter(b=>b.en>H1&&b.s<H2);
   const lanes=[];box.forEach(b=>{let k=0;while(lanes[k]&&lanes[k]>b.s)k++;lanes[k]=b.en;b.k=k});
@@ -431,7 +450,7 @@ function dayView(){
   const tr=taskRows(13);
   return '<div class="col" style="left:16px;width:380px"><div class="h">スケジュール</div>'+
     '<div class="allday"><span class="lab">終日</span>'+ad.map(e=>evHtml(e)).join('')+'</div>'+
-    '<div class="tline" style="height:'+(VH-32-top)+'px;margin-top:12px">'+tl+'</div></div>'+
+    '<div class="tline" style="height:'+(VH-32-top-KTH)+'px;margin-top:12px">'+tl+'</div>'+ktHtml(KTH-14)+'</div>'+
     '<div class="col" style="left:416px;width:390px">'+miniCal()+'<div class="h" style="margin-top:14px">タスク <small>'+(taskErr?esc(taskErr):tasks.length?'1週間以内と優先度 高 '+tr.shown+'件／未完了 '+tasks.length+'件'+(tr.shown>9?'・スクロールで続き':''):'空き行に手書きできます')+'</small></div><div class="tasks">'+tr.rows+'</div></div>'+
     '<div class="col" style="left:826px;width:338px">'+fcHtml()+'<div class="note" style="top:214px"><div class="h">ノート</div></div></div>';
 }
@@ -454,12 +473,12 @@ function projView(){
 }
 function render(){
   const vw=$('view');if(swapNext){swapNext=false;vw.classList.remove('uk-swap','sw-l','sw-r');void vw.offsetWidth;vw.classList.add('uk-swap');if(swipeDir)vw.classList.add(swipeDir>0?'sw-l':'sw-r');swipeDir=0;setTimeout(()=>vw.classList.remove('uk-swap','sw-l','sw-r'),400)}
-  const v=S.view,_tl=$('tlist'),_ts=_tl?_tl.scrollTop:0;$('view').innerHTML=v==='day'?dayView():v==='week'?weekView():v==='month'?monthView():projView();
+  const v=S.view,_tl=$('tlist'),_ts=_tl?_tl.scrollTop:0,_kb=$('ktb'),_ks=_kb?_kb.scrollTop:0;$('view').innerHTML=v==='day'?dayView():v==='week'?weekView():v==='month'?monthView():projView();
   const d=S.date;
   $('dt').textContent=v==='day'?(d.getMonth()+1)+'月'+d.getDate()+'日（'+WD[d.getDay()]+'）':v==='week'?(()=>{const a=weekStart(d),b=addD(a,6);return (a.getMonth()+1)+'/'+a.getDate()+' 〜 '+(b.getMonth()+1)+'/'+b.getDate()})():v==='month'?d.getFullYear()+'年'+(d.getMonth()+1)+'月':'プロジェクト';
   ['prev','next','todayBtn'].forEach(id=>$(id).hidden=v==='proj');
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
-  if(_ts&&$('tlist'))$('tlist').scrollTop=_ts;
+  if(_ts&&$('tlist'))$('tlist').scrollTop=_ts;if(_ks&&$('ktb'))$('ktb').scrollTop=_ks;
   hideSel();redraw();
 }
 async function go(){swapNext=true;render();const k=keyOf();if(k){await loadPage(k);if(keyOf()===k)render()}if(mcp&&cals)loadEvents(S.date)}
@@ -516,10 +535,10 @@ function schedPaint(){if(!rafId)rafId=requestAnimationFrame(paint)}
 const touches=new Map();let pinch=null,pan=null,zEnd=0;
 const stage=$('stage');
 stage.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;if(drag&&!drag.touch)return;touches.set(e.pointerId,[e.clientX,e.clientY]);
-  if(touches.size===1&&Z.z<=1.01&&!S.finger&&/day|week|month/.test(S.view)&&!e.target.closest('#tlist,button,a,input,label,#pal,#more,#cpop,#qm,.sheetbg'))swipe={id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now()};else swipe=null;
+  if(touches.size===1&&Z.z<=1.01&&!S.finger&&/day|week|month/.test(S.view)&&!e.target.closest('#tlist,#ktb,button,a,input,label,#pal,#more,#cpop,#qm,.sheetbg'))swipe={id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now()};else swipe=null;
   if(touches.size===2){swipe=null;if(drag&&drag.id!=null&&drag.touch){cancelDraw()}pan=null;const [a,b]=[...touches.values()];
     pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,m:[(a[0]+b[0])/2,(a[1]+b[1])/2],z:Z.z,tx:Z.tx,ty:Z.ty}}
-  else if(touches.size===1&&Z.z>1.01&&!S.finger&&!e.target.closest('#tlist,button,a,input')){pan={id:e.pointerId,x:e.clientX,y:e.clientY,tx:Z.tx,ty:Z.ty}}},true);
+  else if(touches.size===1&&Z.z>1.01&&!S.finger&&!e.target.closest('#tlist,#ktb,button,a,input')){pan={id:e.pointerId,x:e.clientX,y:e.clientY,tx:Z.tx,ty:Z.ty}}},true);
 stage.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||!touches.has(e.pointerId))return;touches.set(e.pointerId,[e.clientX,e.clientY]);
   if(pinch&&touches.size>=2){const [a,b]=[...touches.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
     const z=Math.min(4,Math.max(1,pinch.z*d/pinch.d));const px=(pinch.m[0]-pinch.tx)/(scale*pinch.z),py=(pinch.m[1]-pinch.ty)/(scale*pinch.z);
@@ -663,6 +682,58 @@ $('setBtn').onclick=async()=>{closeMore();
   sheet('<h2>表示するカレンダー</h2><p>手帳に出すカレンダーを選びます。</p>'+(cals||[]).map(c=>'<label class="calrow fing" style="font-size:14px;color:inherit"><i style="background:'+c.col+'"></i><span>'+esc(c.name)+'</span><input type="checkbox" data-cal="'+esc(c.id)+'"'+(calSel.includes(c.id)?' checked':'')+'></label>').join('')+'<div class="row"><button class="btn pri" id="ok">決定</button></div>',(bg,close)=>{
     bg.querySelector('#ok').onclick=()=>{calSel=[...bg.querySelectorAll('[data-cal]')].filter(x=>x.checked).map(x=>x.dataset.cal);lsSet('techo.cals',calSel);if(db&&uid)db.collection('data/users/'+uid).doc('techo-settings').set({cals:calSel}).catch(()=>{});evCache={};close();loadEvents(S.date,true)}})};
 
+/* ---------- 二週工程（工程表アプリのデータ。独立版は中継の ksync で読む） ---------- */
+let kt=lsGet('techo.koutei'),ktErr='',ktBusy=false,ktSel=lsGet('techo.ksheet');
+function ktSheets(){return (kt&&kt.sheets||[]).slice().sort((a,b)=>(b.updated||0)-(a.updated||0))}
+function ktSheet(){const ss=ktSheets(),t=ymd(new Date());if(!ss.length)return null;
+  return ss.find(x=>x.id===ktSel)||ss.find(x=>x.info&&x.info.start<=t&&t<=(x.info.end||'9')&&!/サンプル/.test(x.name||''))||ss.find(x=>!/サンプル/.test(x.name||''))||ss[0]}
+function ktOff(sh,d){if((sh.onDays||[]).includes(d))return false;if((sh.offDays||[]).includes(d))return true;
+  const c=(kt.company&&kt.company.days||[]).filter(x=>(x.d||x.date)===d).pop();if(c)return c.kind==='off';
+  const dt=new Date(d+'T00:00:00'),w=dt.getDay();if(w===0)return true;if(isHol(dt))return sh.hol!=='work';
+  if(w===6){if(sh.sat==='off')return true;if(sh.sat==='24'){const n=Math.ceil(dt.getDate()/7);return n===2||n===4}}return false}
+function ktHtml(h){
+  const head='<div class="kh"><b>二週工程</b><span>';
+  if(!window.techoRelay)return '<div id="kt" style="height:'+h+'px">'+head+'</span></div><div class="kmsg">工程表アプリの工程は、ホーム画面の独立版で表示されます。</div></div>';
+  const sh=ktSheet();
+  if(!sh)return '<div id="kt" style="height:'+h+'px">'+head+'</span><button id="ktReload">読み込む</button></div><div class="kmsg">'+(ktErr?esc(ktErr):ktBusy?'工程表を読み込み中…':'工程表がまだありません')+'</div></div>';
+  const st=new Date(S.date.getFullYear(),S.date.getMonth(),S.date.getDate()),days=[...Array(14)].map((_,i)=>addD(st,i)),ks=days.map(ymd),k0=ks[0],k1=ks[13],t0=ymd(new Date());
+  const off=ks.map(k=>ktOff(sh,k));
+  const dh='<div class="kd"><i></i>'+days.map((d,i)=>{const w=d.getDay();return '<i class="'+(ks[i]===t0?'to ':'')+(w===0?'su':isHol(d)?'ho':w===6?'sa':'')+'"><b>'+d.getDate()+'</b>'+'日月火水木金土'[w]+'</i>'}).join('')+'</div>';
+  const grid='<div class="kg">'+off.map((o,i)=>'<i class="'+(o?'off':'')+(ks[i]===t0?' to':'')+'"></i>').join('')+'</div>';
+  const col=k=>ks.indexOf(k),pct=n=>(n/14*100);
+  let rows='';
+  (sh.rows||[]).forEach(r=>{if(r.kind==='section')return;
+    const bs=(sh.bars||[]).filter(b=>b.row===r.id&&b.s<=k1&&b.e>=k0),es=(sh.events||[]).filter(e=>e.row===r.id&&e.d>=k0&&e.d<=k1);
+    if(!bs.length&&!es.length)return;
+    bs.sort((a,b)=>a.s<b.s?-1:1);const lanes=[],CW=(378-60)/14;bs.forEach(b=>{const a=b.s<k0?0:col(b.s),z=b.e>k1?13:col(b.e),tw=[...(b.t||'')].reduce((w,ch)=>w+(ch.charCodeAt(0)<256?5.5:9.5),6)/CW,rt=a+tw>14,beg=rt?Math.max(0,Math.min(a,z+1-tw)):a,end=rt?z+1:Math.max(z+1,a+tw);b._r=rt;let l=0;while(lanes[l]!=null&&lanes[l]>beg)l++;lanes[l]=end;b._l=l});
+    const nl=Math.max(1,lanes.length);
+    let inner=bs.map(b=>{const a=b.s<k0?0:col(b.s),z=b.e>k1?13:col(b.e);const L=pct(a)+.6,W=pct(z-a+1)-1.2;
+      const c=/^#[0-9a-f]{3,8}$/i.test(b.c||'')?b.c:'#111111';
+      return '<div class="kb'+(b.ls&&b.ls!=='solid'?' dash':'')+(b.s>=k0&&b.sc&&b.sc!=='none'?' c0':'')+(b.e<=k1&&b.ec&&b.ec!=='none'?' c1':'')+'" style="left:calc('+L+'% );width:calc('+W+'%);top:'+(17+b._l*22)+'px;background:'+c+';border-color:'+c+'"><em'+(b._r?' style="left:auto;right:0"':'')+'>'+esc(b.t||'')+'</em></div>'}).join('');
+    inner+=es.map(e=>'<span class="ke" style="left:'+pct(col(e.d)+.5)+'%;top:'+(nl*22-8)+'px">▲'+esc(e.t||'')+'</span>').join('');
+    rows+='<div class="kr" style="height:'+(nl*22+3+(es.length?10:0))+'px"><div class="kn">'+esc(r.name||'')+'</div>'+grid+'<div style="position:absolute;left:60px;right:0;top:0;bottom:0">'+inner+'</div></div>'});
+  if(!rows)rows='<div class="kmsg">この2週間に入っている工程はありません</div>';
+  return '<div id="kt" style="height:'+h+'px">'+head+esc(sh.name||'')+'</span>'+(ktSheets().length>1?'<button id="ktPick">切替</button>':'')+'<button id="ktReload">↻</button></div>'+dh+'<div id="ktb">'+rows+'</div></div>';
+}
+async function loadKt(force){
+  if(!window.techoRelay||ktBusy)return;
+  if(!force&&kt&&Date.now()-kt.t<30*60e3)return;
+  ktBusy=true;if(S.view==='day'&&!kt)render();
+  try{const r=await window.techoRelay('ksync',{sheets:[],have:{},deleted:{}},true);
+    kt={t:Date.now(),company:r.company||null,sheets:(r.sheets||[]).map(x=>({id:x.id,name:x.name,info:x.info,rows:x.rows,bars:x.bars,events:x.events,offDays:x.offDays,onDays:x.onDays,sat:x.sat,hol:x.hol,updated:x.updated}))};
+    lsSet('techo.koutei',kt);ktErr=''}
+  catch(e){ktErr=kt?'':(e&&e.code==='server_not_connected'?'「連携の設定」で中継を入れると表示されます':'工程表を読み込めませんでした（中継を最新にしてください）')}
+  ktBusy=false;if(S.view==='day')render()
+}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#ktReload,#ktPick');if(!t)return;e.preventDefault();
+  if(t.id==='ktReload'){loadKt(true);return}
+  const ss=ktSheets(),cur=ktSheet();sheet('<h2>二週工程に出す工程表</h2>'+ss.map(x=>'<button class="btn" style="display:block;width:100%;text-align:left;margin:6px 0'+(cur&&x.id===cur.id?';box-shadow:inset 0 0 0 2px var(--accent)':'')+'" data-ks="'+esc(x.id)+'"></button>').join('')+'<div class="row"><button class="btn" id="ksNo">閉じる</button></div>',(bg,close)=>{
+    bg.querySelectorAll('[data-ks]').forEach((b,i)=>{b.textContent=ss[i].name||'（名前なし）';b.onclick=()=>{ktSel=ss[i].id;lsSet('techo.ksheet',ktSel);close();render()}});bg.querySelector('#ksNo').onclick=close})});
+/* 二週工程の欄：ペン・マウスでなぞるとスクロール（手書きしない） */
+page.addEventListener('pointerdown',e=>{const kb=e.target.closest&&e.target.closest('#ktb');if(kb&&e.pointerType!=='touch'){kb._sy={y:e.clientY,top:kb.scrollTop,id:e.pointerId};e.stopImmediatePropagation()}},true);
+document.addEventListener('pointermove',e=>{const kb=$('ktb');if(kb&&kb._sy&&kb._sy.id===e.pointerId){kb.scrollTop=kb._sy.top-(e.clientY-kb._sy.y);e.preventDefault()}});
+document.addEventListener('pointerup',e=>{const kb=$('ktb');if(kb&&kb._sy&&kb._sy.id===e.pointerId)kb._sy=null});
+
 /* ---------- weather forecast（Open-Meteo：気象庁などの予報モデル。今日から3日後まで） ---------- */
 const WXLOC_DEF={name:'日置市東市来町',lat:31.6537,lon:130.3797};
 let wxLoc=lsGet('techo.wxloc')||WXLOC_DEF,fc=lsGet('techo.fc'),fcErr='',fcBusy=false;
@@ -713,7 +784,7 @@ function locSheet(){
       navigator.geolocation.getCurrentPosition(p=>pick({name:'現在地',lat:+p.coords.latitude.toFixed(4),lon:+p.coords.longitude.toFixed(4)}),()=>{res.textContent='現在地が使えませんでした。地名で探してください'},{timeout:10000,maximumAge:600000})};
   })}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#fcLoc')){e.preventDefault();locSheet()}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadFc()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadFc();loadKt()}});
 
 /* ---------- toolbar ---------- */
 function paintColors(){const mark=S.tool==='mark',C=mark?MARK_C:PEN_C,cur=mark?S.mi:S.ci;$('colors').innerHTML=C.map((c,i)=>'<button class="sw" data-c="'+i+'" style="background:'+c+(c==='#ffffff'?';box-shadow:inset 0 0 0 1.5px #c9cdf6':'')+'" aria-pressed="'+(i===cur)+'" aria-label="色'+(i+1)+'"></button>').join('')+'<button class="sw" id="moreCol" aria-label="ほかの色" style="background:conic-gradient(#e5484d,#f2b705,#1f9d6b,#2f6fe0,#8a4fd5,#e5484d)"></button>'}
@@ -735,7 +806,7 @@ $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){S.view=b.dataset.
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 function step(n){const d=S.date;S.date=S.view==='day'?addD(d,n):S.view==='week'?addD(d,7*n):new Date(d.getFullYear(),d.getMonth()+n,1);go()}
 $('todayBtn').onclick=()=>{S.date=sod(new Date());go()};
-$('reload').onclick=async()=>{closeMore();evCache={};await Promise.all([loadEvents(S.date,true),loadTasks(true)]);if(window.UIKit&&!taskErr)UIKit.done()};
+$('reload').onclick=async()=>{closeMore();evCache={};await Promise.all([loadEvents(S.date,true),loadTasks(true),loadKt(true)]);if(window.UIKit&&!taskErr)UIKit.done()};
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();undo(e.shiftKey)}});
 
 /* ---------- floating palette ---------- */
@@ -767,6 +838,7 @@ paintColors();fit();
 if(!tasks.length)setChip('taskSt','タスク');
 go();
 loadFc();
+setTimeout(()=>loadKt(),300);
 
 /* ---------- capabilities ---------- */
 (async()=>{
