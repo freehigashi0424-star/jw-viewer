@@ -1,5 +1,5 @@
 // 右腕手帳 オフライン起動用。同じ場所のファイルだけ扱い、Googleの中継やフォントには触らない
-const CACHE = 'techo-ed53e17ea2';
+const CACHE = 'techo-6aa141a0d5';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('techo-') && k !== CACHE).map((k) => caches.delete(k))))); self.clients.claim(); });
