@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<style>html,body{margin:0;padding:0}[hidden]{display:none!important}</style>
+<style>html,body{margin:0;padding:0}[hidden]{display:none!important}#appNote{display:none!important}</style>
 </head>
 <body>
 <title>月間工程表メーカー</title>
@@ -144,6 +144,7 @@ input.ed,input.ed[type=text]{position:absolute;z-index:15;font-family:var(--ui);
 input.ed::placeholder{color:#8a94a0;font-weight:400}
 input.ed::selection{background:#bcd4f6;color:#0b2a5c}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:8px;font-size:13px;z-index:50;max-width:calc(100% - 32px)}
+.appnote{color:var(--fg);background:var(--accent-soft);border:1px solid var(--line);border-radius:8px;padding:8px 10px}.appnote a{text-decoration:none;margin-left:auto}
 .sample{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:0 0 10px}
 .dlg{border:1px solid var(--line);border-radius:10px;padding:0;background:var(--panel);color:var(--fg);width:min(720px,calc(100% - 32px));max-height:calc(100% - 32px);box-shadow:0 12px 40px rgba(0,0,0,.25)}
 .dlg::backdrop{background:rgba(0,0,0,.35)}
@@ -257,6 +258,7 @@ input.ed::selection{background:#bcd4f6;color:#0b2a5c}
 
   <div class="main">
     <div class="sheetwrap" id="wrap">
+      <p class="sample appnote" id="appNote"><span class="chip">控え</span>このウェブ版はアプリ版と同期しません。工程表はアプリ版で開いてください（パソコンのブラウザでも同期します）。<a class="btn pri" href="https://freehigashi0424-star.github.io/jw-viewer/koutei/" target="_blank" rel="noopener">アプリ版を開く ↗</a></p>
       <p class="sample" id="sampleNote" hidden><span class="chip">サンプル</span>月間自動.xlsm の「10,11月工程表」から読み込んだ例です。編集するとあなたの工程表として保存されます。</p>
       <div class="paper"><svg id="chart" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="工程表"></svg></div>
     </div>
@@ -1486,7 +1488,12 @@ menu('outBtn','outMenu',async b=>{
 document.getElementById('fileIn').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const d=normSheet(JSON.parse(await f.text()));if(!d)throw new Error('工程表のバックアップではありません');
-    await flush();d.id=uid();d.name=(d.name||'読み込んだ工程表');switchTo(d,'バックアップを読み込みました');}
+    await flush();d.name=(d.name||'読み込んだ工程表');
+    /* 同じ工程表のバックアップなら、別の工程表を増やさずにその工程表を置き換える（二重にならないように）。
+       ただし手元の方が新しいときは、上書きせず「（読み込み）」として別に残す */
+    const have=d.id&&sheets.find(x=>x.id===d.id);
+    if(have&&(+have.updated||0)>(+d.updated||0)){d.id=uid();d.name+='（読み込み）';switchTo(d,'手元の方が新しいので、別の工程表として読み込みました');}
+    else{if(!d.id)d.id=uid();switchTo(d,have?'同じ工程表をバックアップの内容に置き換えました':'バックアップを読み込みました');}}
   catch(err){toast('読み込めませんでした：'+err.message);}
 });
 
