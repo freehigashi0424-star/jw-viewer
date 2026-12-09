@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<style>html,body{margin:0;padding:0}[hidden]{display:none!important}</style>
+<style>html,body{margin:0;padding:0}[hidden]{display:none!important}#appNote{display:none!important}</style>
 </head>
 <body>
 <title>月間工程表メーカー</title>
@@ -144,6 +144,7 @@ input.ed,input.ed[type=text]{position:absolute;z-index:15;font-family:var(--ui);
 input.ed::placeholder{color:#8a94a0;font-weight:400}
 input.ed::selection{background:#bcd4f6;color:#0b2a5c}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:8px;font-size:13px;z-index:50;max-width:calc(100% - 32px)}
+.appnote{color:var(--fg);background:var(--accent-soft);border:1px solid var(--line);border-radius:8px;padding:8px 10px}.appnote a{text-decoration:none;margin-left:auto}
 .sample{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:0 0 10px}
 .dlg{border:1px solid var(--line);border-radius:10px;padding:0;background:var(--panel);color:var(--fg);width:min(720px,calc(100% - 32px));max-height:calc(100% - 32px);box-shadow:0 12px 40px rgba(0,0,0,.25)}
 .dlg::backdrop{background:rgba(0,0,0,.35)}
@@ -257,6 +258,7 @@ input.ed::selection{background:#bcd4f6;color:#0b2a5c}
 
   <div class="main">
     <div class="sheetwrap" id="wrap">
+      <p class="sample appnote" id="appNote"><span class="chip">控え</span>このウェブ版はアプリ版と同期しません。工程表はアプリ版で開いてください（パソコンのブラウザでも同期します）。<a class="btn pri" href="https://freehigashi0424-star.github.io/jw-viewer/koutei/" target="_blank" rel="noopener">アプリ版を開く ↗</a></p>
       <p class="sample" id="sampleNote" hidden><span class="chip">サンプル</span>月間自動.xlsm の「10,11月工程表」から読み込んだ例です。編集するとあなたの工程表として保存されます。</p>
       <div class="paper"><svg id="chart" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="工程表"></svg></div>
     </div>
@@ -757,18 +759,18 @@ chart.addEventListener('pointerdown',e=>{
       const ids=selBarIds();setBarSel(ids.includes(b.id)?ids.filter(x=>x!==b.id):[...ids,b.id]);paint();panel();return;}
     if(sel&&sel.type==='multi'&&sel.ids.includes(b.id)&&!dbl){  // 選択中の複数本をまとめて移動
       const orig={};sel.ids.forEach(id=>{const x=S.bars.find(y=>y.id===id);if(x)orig[id]=[x.s,x.e];});
-      drag={mode:'mmove',p0:p,orig,before:snapshot(),moved:false};chart.setPointerCapture(e.pointerId);e.preventDefault();return;}
+      lockScroll();drag={mode:'mmove',p0:p,orig,before:snapshot(),moved:false};chart.setPointerCapture(e.pointerId);e.preventDefault();return;}
     if(dbl){sel={type:'bar',id:b.id};paint();panel();openEditor(b);return;}
     const h=t.dataset.h||'body';
     drag={mode:h==='s'?'rs':h==='e'?'re':'move',id:b.id,p0:p,os:b.s,oe:b.e,orow:b.row,olane:b.lane,before:snapshot(),moved:false};
-    sel={type:'bar',id:b.id};
+    sel={type:'bar',id:b.id};lockScroll();
     chart.setPointerCapture(e.pointerId);e.preventDefault();paint();panel();return;
   }
   if(evEl){
     const ev=S.events.find(x=>x.id===evEl.dataset.ev);if(!ev)return;
     sel={type:'event',id:ev.id};
     if(dbl){paint();panel();e.preventDefault();setTimeout(()=>openEvEditor(ev),0);return;}
-    drag={mode:'ev',id:ev.id,p0:p,od:ev.d,before:snapshot(),moved:false};
+    drag={mode:'ev',id:ev.id,p0:p,od:ev.d,before:snapshot(),moved:false};lockScroll();
     chart.setPointerCapture(e.pointerId);e.preventDefault();paint();panel();return;
   }
   if((e.shiftKey||boxMode)&&!rowEl){   // 範囲選択
@@ -817,9 +819,16 @@ chart.addEventListener('pointermove',e=>{
   paint();
   showTip(e,b);
 });
+/* 棒線・検査をつかんでいる間は、工程表の枠と画面のスクロール位置を動かさない */
+let scrollLock=null;
+function lockScroll(){scrollLock={wx:wrap.scrollLeft,wy:wrap.scrollTop,x:scrollX,y:scrollY};}
+function unlockScroll(){const k=scrollLock;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(scrollLock===k)scrollLock=null;}));}
+addEventListener('scroll',e=>{const k=scrollLock;if(!k)return;
+  if(e.target===wrap){if(wrap.scrollLeft!==k.wx)wrap.scrollLeft=k.wx;if(wrap.scrollTop!==k.wy)wrap.scrollTop=k.wy;}
+  else if(e.target===document&&(scrollX!==k.x||scrollY!==k.y))scrollTo(k.x,k.y);},true);
 function endDrag(e){
   if(!drag)return;
-  const d=drag;drag=null;hideTip();
+  const d=drag;drag=null;hideTip();unlockScroll();
   if(d.mode==='box'){
     const x0=Math.min(d.p0.x,d.p1.x),x1=Math.max(d.p0.x,d.p1.x),y0=Math.min(d.p0.y,d.p1.y),y1=Math.max(d.p0.y,d.p1.y);
     const hit=S.bars.filter(b=>{const g=barGeom(b);if(!g||g.hidden)return false;
@@ -1479,7 +1488,12 @@ menu('outBtn','outMenu',async b=>{
 document.getElementById('fileIn').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const d=normSheet(JSON.parse(await f.text()));if(!d)throw new Error('工程表のバックアップではありません');
-    await flush();d.id=uid();d.name=(d.name||'読み込んだ工程表');switchTo(d,'バックアップを読み込みました');}
+    await flush();d.name=(d.name||'読み込んだ工程表');
+    /* 同じ工程表のバックアップなら、別の工程表を増やさずにその工程表を置き換える（二重にならないように）。
+       ただし手元の方が新しいときは、上書きせず「（読み込み）」として別に残す */
+    const have=d.id&&sheets.find(x=>x.id===d.id);
+    if(have&&(+have.updated||0)>(+d.updated||0)){d.id=uid();d.name+='（読み込み）';switchTo(d,'手元の方が新しいので、別の工程表として読み込みました');}
+    else{if(!d.id)d.id=uid();switchTo(d,have?'同じ工程表をバックアップの内容に置き換えました':'バックアップを読み込みました');}}
   catch(err){toast('読み込めませんでした：'+err.message);}
 });
 
@@ -2001,7 +2015,9 @@ boot();
     const rest=(ty-p.m.y)-(wrap.scrollTop-st);if(Math.abs(rest)>1)window.scrollBy(0,rest);
   };
   // 押した所の棒線などは描き直しで画面から外れることがあり、その指の動きは上に伝わらない。押した部品にも直接つなぐ
-  const H=e=>{if(e._pin)return;e._pin=1;if(e.type==='touchstart')start(e);else if(e.type==='touchmove')move(e);else end(e);};
+  const H=e=>{if(e._pin)return;e._pin=1;
+    // 1本指で棒線・検査をつかんだ時と、つかんで動かしている間は画面をスクロールさせない
+    if(e.touches&&e.touches.length===1&&!viewOnly&&((e.type==='touchstart'&&e.target.closest&&e.target.closest('[data-bar],[data-ev]'))||(e.type==='touchmove'&&drag)))e.preventDefault();if(e.type==='touchstart')start(e);else if(e.type==='touchmove')move(e);else end(e);};
   const TYPES=['touchstart','touchmove','touchend','touchcancel'];
   TYPES.forEach(t=>wrap.addEventListener(t,H,{passive:false}));
   addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!wrap.contains(e.target)||e.target===wrap)return;
@@ -2174,7 +2190,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}c
 </script>
 <!--UIKIT v1 koutei-->
 <style id="uikit">
-/* 右腕AI UIキット v2：「アプリの小さな動き16選」の動きだけ。色・文字は各アプリの元のまま（--uk-* はアプリの色変数から取る） */
+/* 右腕AI UIキット v3：「アプリの小さな動き16選」＋「UI Moments 36」の動きだけ。色・文字は各アプリの元のまま（--uk-* はアプリの色変数から取る） */
 :root{--uk-bg:#f5f6fb;--uk-panel:#ffffff;--uk-field:#f9faff;--uk-ink:#1e2350;--uk-muted:#6b7194;--uk-line:#e2e5f1;
   --uk-accent:#4f5bd5;--uk-accent-2:color-mix(in srgb,var(--uk-accent) 72%,#000);--uk-soft:color-mix(in srgb,var(--uk-accent) 14%,transparent);--uk-on:#ffffff;--uk-ok:#1f9d6b;--uk-bad:#e5484d;
   --uk-r:16px;--uk-r-sm:10px;--uk-shadow:0 1px 2px rgba(30,35,80,.05),0 6px 22px rgba(30,35,80,.07);
@@ -2221,6 +2237,55 @@ input[type=checkbox]:checked{animation:uk-pop .3s var(--uk-ease)}
 /* 15 ボトムシート・ダイアログ */
 @keyframes uk-sheet{from{transform:translateY(100%)}to{transform:none}}
 @keyframes uk-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+/* ===== v3：UI Moments 36 から ===== */
+/* M1 文字の入れ替え（Send→Sent✓／Copy→Copied✓／Continue→Done✓）：押したボタンの文字が変わったら下から入れ替わる */
+.uk-swap{display:inline-grid;overflow:hidden;vertical-align:bottom;line-height:inherit}
+.uk-swap>span,.uk-swap::before{grid-area:1/1;white-space:nowrap}
+.uk-swap::before{content:attr(data-old);animation:uk-up-out .26s var(--uk-ease) forwards}
+.uk-swap .uk-new{animation:uk-up-in .3s var(--uk-ease) both}
+@keyframes uk-up-out{to{transform:translateY(-105%);opacity:0}}
+@keyframes uk-up-in{from{transform:translateY(105%);opacity:0}}
+.uk-ck{display:inline-block;width:1em;height:1em;vertical-align:-.14em;margin-right:.28em}
+.uk-ck-still path{stroke-dashoffset:0!important;animation:none!important}
+.uk-ck path{fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;animation:uk-draw .3s .16s ease-out forwards}
+/* M2 数字のロール（ステッパー・件数）：増えたら下から、減ったら上から */
+@keyframes uk-roll-up{from{transform:translateY(.7em);opacity:0}}
+@keyframes uk-roll-down{from{transform:translateY(-.7em);opacity:0}}
+.uk-roll-up{display:inline-block;animation:uk-roll-up .24s var(--uk-ease)}
+.uk-roll-down{display:inline-block;animation:uk-roll-down .24s var(--uk-ease)}
+/* M3 セグメント：選んだ項目が横にすべって移る（止まっている時の見た目はアプリのまま） */
+.uk-seg-ghost{position:fixed;z-index:9990;pointer-events:none;overflow:hidden;white-space:nowrap;margin:0!important;box-sizing:border-box;
+  transition:left .28s var(--uk-ease),top .28s var(--uk-ease),width .28s var(--uk-ease),height .28s var(--uk-ease)}
+/* M4 ダッシュリング（読み込み中：弧が伸び縮みしながら回る） */
+@property --uk-a{syntax:'<angle>';inherits:false;initial-value:30deg}
+.uk-ring{width:44px;height:44px;border:0!important;border-radius:50%;display:inline-block;
+  background:conic-gradient(var(--uk-accent) var(--uk-a),transparent 0);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4.5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 4.5px),#000 calc(100% - 4px));
+  animation:uk-spin 1s linear infinite,uk-dash 1.4s ease-in-out infinite}
+@keyframes uk-dash{0%{--uk-a:30deg}50%{--uk-a:280deg}100%{--uk-a:30deg}}
+/* M5 更新：更新ボタンのアイコンが1回転 */
+.uk-turn{animation:uk-spin .6s var(--uk-ease)}
+/* M6 通知ベル：揺れる */
+.uk-bell{animation:uk-bell .7s ease-in-out;transform-origin:50% 10%}
+@keyframes uk-bell{15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(8deg)}60%{transform:rotate(-5deg)}75%{transform:rotate(2deg)}100%{transform:none}}
+/* M7 検索欄：選ぶと外側に光の輪が広がる */
+input[type=search],input[type=text],textarea{transition:box-shadow .22s var(--uk-ease),border-color .15s}
+input[type=search]:focus,input[type=text]:focus,textarea:focus{box-shadow:0 0 0 3px var(--uk-soft)}
+/* M8 スライダー：つまみを触っている間だけ大きく */
+input[type=range]::-webkit-slider-thumb{transition:transform .15s var(--uk-ease)}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.35)}
+input[type=range]::-moz-range-thumb{transition:transform .15s var(--uk-ease)}
+input[type=range]:active::-moz-range-thumb{transform:scale(1.35)}
+/* M9 メニュー（三本線⇔×）・追加（＋⇔×）・ページ点（今の点が伸びる）：新しく作る部品用 */
+.uk-burger{width:20px;height:14px;position:relative;display:inline-block}
+.uk-burger i{position:absolute;left:0;right:0;height:2px;border-radius:2px;background:currentColor;transition:transform .3s var(--uk-ease),opacity .2s,top .3s var(--uk-ease)}
+.uk-burger i:nth-child(1){top:0}.uk-burger i:nth-child(2){top:6px}.uk-burger i:nth-child(3){top:12px}
+[aria-expanded=true] .uk-burger i:nth-child(1){top:6px;transform:rotate(45deg)}[aria-expanded=true] .uk-burger i:nth-child(2){opacity:0}[aria-expanded=true] .uk-burger i:nth-child(3){top:6px;transform:rotate(-45deg)}
+.uk-plus{display:inline-block;transition:transform .3s var(--uk-ease)}[aria-expanded=true] .uk-plus{transform:rotate(135deg)}
+.uk-dots{display:inline-flex;gap:6px;align-items:center}.uk-dots i{width:6px;height:6px;border-radius:3px;background:var(--uk-line);transition:width .3s var(--uk-ease),background .3s}.uk-dots i.on{width:18px;background:var(--uk-accent)}
+/* M10 スイッチ：押している間つまみが少し伸びる */
+.uk-sq:active::after{width:24px!important}
+.uk-sq:checked:active::after{transform:translateX(10px)!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 /* ---- koutei ---- */
@@ -2235,7 +2300,7 @@ html:root:not(#uk-x){--uk-bg:var(--bg);--uk-panel:var(--panel);--uk-ink:var(--fg
 .menu-list::before{content:"";display:block;width:40px;height:5px;border-radius:9px;background:var(--uk-line);margin:-4px auto 8px}}
 </style>
 <script id="uikit-js">
-/* 右腕AI UIキット v1：リップル・シェイク・トースト・完了チェック・紙飛行機・バッジ。アプリの処理には触れない */
+/* 右腕AI UIキット v3：文字の入れ替え・数字ロール・セグメント・更新・ベルも。リップル・シェイク・トースト・完了チェック・紙飛行機・バッジ。アプリの処理には触れない */
 (function(){
   if(window.UIKit)return;
   var K=window.UIKit={};
@@ -2268,6 +2333,47 @@ html:root:not(#uk-x){--uk-bg:var(--bg);--uk-panel:var(--panel);--uk-ink:var(--fg
   K.badge=function(el){if(!el)return;new MutationObserver(function(){el.classList.remove('uk-bump');void el.offsetWidth;el.classList.add('uk-bump');}).observe(el,{childList:true,characterData:true,subtree:true});};
   // 文字が変わったら呼ぶ（アプリの表示を見張るだけ）
   K.watch=function(el,fn){if(!el)return;new MutationObserver(function(){fn(el);}).observe(el,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['style','class']});};
+  // ===== v3：UI Moments 36 から =====
+  var tap=new WeakMap(),busy=new WeakSet(),CK='<svg class="uk-ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var DONE=/済|完了|しました|OK|✓/;
+  // M1 文字の入れ替え：K.swap(el,'送信済み',{check:true})。押したボタンの文字をアプリが変えたときは自動
+  K.swap=function(el,next,o){o=o||{};var old=o.old!=null?o.old:el.textContent;if(old===next)return;busy.add(el);
+    var ck=(o.check!=null?o.check:DONE.test(next)&&!DONE.test(old))?CK:'';
+    var w=document.createElement('span');w.className='uk-swap';w.setAttribute('data-old',old);
+    var b=document.createElement('span');b.className='uk-new';b.innerHTML=ck;b.appendChild(document.createTextNode(next));
+    w.appendChild(b);el.textContent='';el.appendChild(w);
+    setTimeout(function(){if(el.contains(w)){if(ck){el.innerHTML=ck.replace('uk-ck','uk-ck uk-ck-still');el.appendChild(document.createTextNode(next));}else el.textContent=next;}busy.delete(el);},380);};
+  function plain(b){for(var n=b.firstChild;n;n=n.nextSibling)if(n.nodeType===1&&!/uk-(rip|swap)/.test(n.className))return false;return true;}
+  document.addEventListener('pointerdown',function(e){var b=e.target.closest&&e.target.closest('button,.btn');if(b&&plain(b))tap.set(b,{t:Date.now(),s:b.textContent.trim()});},true);
+  // M2 数字のロール：K.roll(el)で見張る
+  K.roll=function(el){if(!el)return;var last=parseFloat(el.textContent);new MutationObserver(function(){var v=parseFloat(el.textContent);if(isNaN(v)||v===last)return;
+    var up=isNaN(last)||v>last;last=v;el.classList.remove('uk-roll-up','uk-roll-down');void el.offsetWidth;el.classList.add(up?'uk-roll-up':'uk-roll-down');}).observe(el,{childList:true,characterData:true,subtree:true});};
+  // M3 セグメント：ボタンの並びで「選択中」が移ったら、選択中の見た目ごと横にすべらせる
+  var ACT='[aria-pressed=true],[aria-selected=true],[aria-checked=true],.active,.on,.sel,.selected,.is-active,.cur,.current';
+  function actIn(g){for(var c=g.firstElementChild;c;c=c.nextElementSibling)if(c.matches(ACT))return c;return null;}
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button,[role=tab],.chip');if(!b||!b.parentElement)return;
+    var g=b.parentElement;if(g.closest('[data-uk-off]'))return;var o=actIn(g);if(!o||o===b)return;var r0=o.getBoundingClientRect(),cs=getComputedStyle(o),st={};['backgroundColor','backgroundImage','color','borderTop','borderRadius','font','padding','display','alignItems','justifyContent','boxShadow'].forEach(function(k){st[k]=cs[k];});
+    requestAnimationFrame(function(){requestAnimationFrame(function(){var n=actIn(g);if(!n||n===o||!n.isConnected)return;var r1=n.getBoundingClientRect();
+      if(Math.hypot(r1.left-r0.left,r1.top-r0.top)>420)return;
+      var gh=n.cloneNode(true);gh.removeAttribute('id');gh.classList.add('uk-seg-ghost');gh.setAttribute('aria-hidden','true');
+      gh.removeAttribute('style');for(var k in st)gh.style[k]=st[k];gh.style.border=st.borderTop;gh.style.position='fixed';gh.querySelectorAll('.uk-rip').forEach(function(x){x.remove();});
+      gh.style.left=r0.left+'px';gh.style.top=r0.top+'px';gh.style.width=r0.width+'px';gh.style.height=r0.height+'px';
+      document.body.appendChild(gh);n.style.visibility='hidden';void gh.offsetWidth;
+      gh.style.left=r1.left+'px';gh.style.top=r1.top+'px';gh.style.width=r1.width+'px';gh.style.height=r1.height+'px';
+      setTimeout(function(){gh.remove();n.style.visibility='';},300);});});},true);
+  // M5 更新：文字や名前に「更新・再読込・読み直す」があるボタンはアイコンが1回転
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;
+    var t=(b.title||'')+(b.getAttribute('aria-label')||'')+b.textContent;if(!/更新|再読込|読み直|リロード|↻|⟳/.test(t))return;
+    var ic=b.querySelector('svg')||null;if(!ic)return;ic.classList.remove('uk-turn');void ic.getBoundingClientRect();ic.classList.add('uk-turn');},true);
+  // M6 通知ベル：K.bell(el)
+  K.bell=function(el){if(!el)return;el.classList.remove('uk-bell');void el.offsetWidth;el.classList.add('uk-bell');};
+  // 押してから1.5秒以内にボタンの文字が変わったら M1 を自動で
+  new MutationObserver(function(ms){ms.forEach(function(m){var n=m.target.nodeType===1?m.target:m.target.parentElement;var b=n&&n.closest&&n.closest('button,.btn');
+    if(!b||busy.has(b))return;var t=tap.get(b);if(!t||Date.now()-t.t>1500)return;var now=b.textContent.trim();
+    if(!now||now===t.s||!plain(b)||now.length>24||t.s.length>24)return;tap.set(b,{t:t.t,s:now});K.swap(b,now,{old:t.s});});})
+    .observe(document.documentElement,{childList:true,characterData:true,subtree:true});
+  // 13 バッジは数字ならロールに
+  var _badge=K.badge;K.badge=function(el){if(el&&!isNaN(parseFloat(el.textContent)))K.roll(el);else _badge(el);};
 })();
 
 document.getElementById('aiSend')&&document.getElementById('aiSend').addEventListener('click',function(e){UIKit.fly(e.currentTarget);});
